@@ -167,4 +167,22 @@ struct FoodServiceParsingTests {
         )
         #expect(result == ["aiguillettes de poulet", "eau", "dextrose de blé"])
     }
+
+    @Test("A category-style colon splits into two separate ingredients")
+    func categoryColonSplitsIntoTwoIngredients() {
+        let result = FoodService.parseIngredients(from: "Emulsifier: E322, Colour: E160a")
+        #expect(result == ["emulsifier", "e322", "colour", "e160a"])
+    }
+
+    @Test("A mid-string 'Ingredients:' label discards the product description before it")
+    func midStringLabelDiscardsPrecedingDescription() {
+        // Mirrors a real Open Food Facts entry where the ingredients_text
+        // field contains the product's marketing description followed by
+        // a localized "Ingredients:" label introducing the real list.
+        let result = FoodService.parseIngredients(
+            from: "Peanut Bar Filled With Caramel, Coated In Chocolate Fantasy. Přísady: Peanuts, Sugar, Cocoa Mass"
+        )
+        #expect(result == ["peanuts", "sugar", "cocoa mass"])
+        #expect(!result.contains("peanut bar filled with caramel"))
+    }
 }

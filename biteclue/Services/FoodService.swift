@@ -158,11 +158,15 @@ final class FoodService: FoodServicing {
         "kann spuren von", "puede contener trazas de", "può contenere tracce di",
     ]
 
-    /// Label prefixes some contributors leave attached to the ingredients
-    /// field itself (e.g. "Ingrédients : ...") instead of only the actual
-    /// list — stripped from the start of the text if present.
-    private static let leadingLabelMarkers = [
+    /// "Ingredients:" style labels some contributors leave attached to the
+    /// ingredients field itself, sometimes at the very start ("Ingrédients
+    /// : Milk, Sugar"), sometimes mid-string after a product description
+    /// ("Peanut bar with caramel. Přísady: Peanuts, Sugar") — everything up
+    /// to and including whichever of these appears earliest is dropped,
+    /// since it's a label/description, not an ingredient.
+    private static let ingredientsLabelMarkers = [
         "ingredients", "ingrédients", "ingredientes", "zutaten", "ingredienti",
+        "přísady", "ingrediënten", "składniki",
     ]
 
     /// Splits a free-text ingredient list into normalized, deduplicated tokens.
@@ -171,9 +175,12 @@ final class FoodService: FoodServicing {
     /// often messy, so this handles:
     /// - Missing/empty text → empty array.
     /// - HTML entities left un-decoded in the source (`&quot;`, `&amp;`, …).
-    /// - A leading label some contributors leave attached to the field
-    ///   itself, e.g. "Ingrédients : Milk, Sugar" — the label is stripped
-    ///   rather than treated as its own ingredient.
+    /// - An "Ingredients:" style label some contributors leave attached to
+    ///   the field itself, wherever it appears — at the very start
+    ///   ("Ingrédients : Milk, Sugar") or mid-string after a product
+    ///   description ("Peanut bar with caramel. Přísady: Peanuts, Sugar").
+    ///   Everything up to and including the label is dropped rather than
+    ///   treated as ingredients.
     /// - Underscores Open Food Facts uses as bold-markup around allergens,
     ///   e.g. "Fortified _Wheat_ Flour" — stripped rather than left in.
     /// - Trailing boilerplate appended to the field itself (see
@@ -188,9 +195,10 @@ final class FoodService: FoodServicing {
     ///   purely decorative. Any bracket left unmatched after that (malformed
     ///   source data) is treated as a separator rather than left to fuse
     ///   unrelated ingredients into one token.
-    /// - Semicolon- and newline-separated lists, and periods used as a
-    ///   separator instead of a comma — but not periods inside a number
-    ///   like "30.5%".
+    /// - Semicolon-, colon-, and newline-separated lists (e.g. "Emulsifier:
+    ///   E322" becomes two ingredients, not one fused token), and periods
+    ///   used as a separator instead of a comma — but not periods inside a
+    ///   number like "30.5%".
     /// - Case differences and surrounding punctuation are normalized away so
     ///   "Milk" and "milk." are treated as the same ingredient.
     /// - Pure numbers/percentages left over from bracket breakdowns
@@ -202,8 +210,13 @@ final class FoodService: FoodServicing {
 
         var text = decodeHTMLEntities(rawText)
         text = text.replacingOccurrences(of: "_", with: "")
-        text = stripLeadingLabel(text)
+        // Boilerplate is truncated first: some disclaimers legitimately
+        // contain the word "ingredients" mid-sentence (e.g. "see
+        // ingredients in bold"), which would otherwise be mistaken for the
+        // start of a new ingredients label and wipe out the real list that
+        // came before it.
         text = truncateAtBoilerplate(text)
+        text = stripIngredientsLabel(text)
         text = stripInlineQuantities(text)
 
         var extractedTokens: [String] = []
@@ -241,14 +254,18 @@ final class FoodService: FoodServicing {
         return result
     }
 
-    /// Splits on commas, semicolons, and newlines always, and on periods
-    /// that aren't part of a number (so "30.5%" survives intact) — some
-    /// ingredient lists use ";" as their primary separator, some have a
-    /// stray literal newline where a comma belongs (which would otherwise
-    /// render as one badge wrapping across multiple lines), and messy
-    /// source text sometimes uses "." where a comma belongs.
+    /// Splits on commas, semicolons, colons, and newlines always, and on
+    /// periods that aren't part of a number (so "30.5%" survives intact).
+    /// Some ingredient lists use ";" as their primary separator, some use a
+    /// colon to attach a category to a specific substance ("Emulsifier:
+    /// E322", "Colour: E160a" → two separate ingredients rather than one
+    /// fused token), some have a stray literal newline where a comma
+    /// belongs (which would otherwise render as one badge wrapping across
+    /// multiple lines), and messy source text sometimes uses "." where a
+    /// comma belongs.
     private static func splitTopLevel(_ text: String) -> [String] {
         var value = text.replacingOccurrences(of: ";", with: ",")
+        value = value.replacingOccurrences(of: ":", with: ",")
         value = value.replacingOccurrences(of: #"[\r\n]+"#, with: ",", options: .regularExpression)
         value = value.replacingOccurrences(
             of: #"(?<!\d)\.(?!\d)"#,
@@ -258,20 +275,29 @@ final class FoodService: FoodServicing {
         return value.split(separator: ",").map(String.init)
     }
 
-    /// Strips a leading field label some contributors leave attached to the
-    /// ingredients text itself, e.g. "Ingrédients : Milk, Sugar" → "Milk,
-    /// Sugar", along with a following colon/dash and whitespace.
-    private static func stripLeadingLabel(_ text: String) -> String {
-        var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let lowerResult = result.lowercased()
-        for marker in leadingLabelMarkers where lowerResult.hasPrefix(marker) {
-            result = String(result.dropFirst(marker.count))
-            while let first = result.first, first == ":" || first == "-" || first.isWhitespace {
-                result = String(result.dropFirst())
+    /// Strips an "Ingredients:" style label some contributors leave
+    /// attached to the ingredients text itself, wherever it appears —
+    /// everything up to and including the earliest match is dropped, along
+    /// with a following colon/dash and whitespace, since that text is a
+    /// label or product description, not an ingredient. Handles both a
+    /// label at the very start ("Ingrédients : Milk, Sugar") and one
+    /// appearing mid-string after a product description ("Peanut bar with
+    /// caramel. Přísady: Peanuts, Sugar").
+    private static func stripIngredientsLabel(_ text: String) -> String {
+        var earliestRange: Range<String.Index>?
+        for marker in ingredientsLabelMarkers {
+            guard let range = text.range(of: marker, options: .caseInsensitive) else { continue }
+            if earliestRange == nil || range.lowerBound < earliestRange!.lowerBound {
+                earliestRange = range
             }
-            break
         }
-        return result
+        guard let range = earliestRange else { return text }
+
+        var remainder = text[range.upperBound...]
+        while let first = remainder.first, first == ":" || first == "-" || first.isWhitespace {
+            remainder = remainder.dropFirst()
+        }
+        return String(remainder)
     }
 
     /// Removes inline quantity annotations like " : 64 %" or " 19 %" that
