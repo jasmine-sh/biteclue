@@ -131,5 +131,5 @@ private struct SymptomChip: View {
 
 #Preview {
     NavigationStack { SymptomLogView() }
-        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self], inMemory: true)
+        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self], inMemory: true)
 }

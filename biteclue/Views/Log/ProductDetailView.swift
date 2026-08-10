@@ -30,6 +30,8 @@ struct ProductDetailView: View {
             VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
                 header
 
+                knownSensitivityCallout
+
                 if result.hasIngredients {
                     ingredientsSection
                 } else {
@@ -98,13 +100,58 @@ struct ProductDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @ViewBuilder
+    private var knownSensitivityCallout: some View {
+        if !viewModel.matchedSensitivities.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                Label("Known Sensitivity", systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+                    .foregroundStyle(.purple)
+
+                Text(sensitivitySummary)
+                    .font(.subheadline)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(viewModel.matchedSensitivities) { sensitivity in
+                        HStack(spacing: 6) {
+                            Text(sensitivity.ingredientName.capitalized)
+                                .fontWeight(.semibold)
+                            Text("· \(sensitivity.kind.rawValue)")
+                                .foregroundStyle(.secondary)
+                        }
+                        .font(.subheadline)
+                    }
+                }
+            }
+            .padding(Theme.Spacing.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .fill(Color.purple.opacity(0.12))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.card, style: .continuous)
+                    .strokeBorder(Color.purple.opacity(0.4), lineWidth: 1.5)
+            )
+        }
+    }
+
+    private var sensitivitySummary: String {
+        let count = viewModel.matchedSensitivities.count
+        return "You've told BiteClue you're sensitive to \(count == 1 ? "an ingredient" : "\(count) ingredients") in this product."
+    }
+
     private var ingredientsSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             Text("Ingredients")
                 .font(.title3.bold())
             FlowLayout(spacing: 6) {
                 ForEach(result.normalizedIngredients, id: \.self) { ingredient in
-                    IngredientBadge(name: ingredient, tier: viewModel.tier(for: ingredient))
+                    IngredientBadge(
+                        name: ingredient,
+                        tier: viewModel.tier(for: ingredient),
+                        isKnownSensitivity: viewModel.isKnownSensitivity(ingredient)
+                    )
                 }
             }
         }
@@ -186,5 +233,5 @@ struct ProductDetailView: View {
             source: .openFoodFacts
         ))
     }
-    .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self], inMemory: true)
+    .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self], inMemory: true)
 }

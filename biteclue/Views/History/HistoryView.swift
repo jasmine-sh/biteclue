@@ -29,6 +29,7 @@ struct HistoryFilter {
 struct HistoryView: View {
     @Query(sort: \FoodLog.dateEaten, order: .reverse) private var allFoodLogs: [FoodLog]
     @Query(sort: \SymptomLog.dateStarted, order: .reverse) private var allSymptomLogs: [SymptomLog]
+    @Query private var knownSensitivities: [KnownSensitivity]
 
     @State private var filter = HistoryFilter()
     @State private var showingFilters = false
@@ -85,7 +86,7 @@ struct HistoryView: View {
                     ForEach(groupedByDay, id: \.day) { group in
                         Section(AppDateFormat.relativeDay(for: group.day)) {
                             ForEach(group.entries) { entry in
-                                TimelineEntryRow(entry: entry, associationLookup: associationLookup)
+                                TimelineEntryRow(entry: entry, associationLookup: associationLookup, knownSensitivities: knownSensitivities)
                                     .listRowSeparator(.hidden)
                                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                             }
@@ -196,5 +197,5 @@ private struct HistoryFilterSheet: View {
 
 #Preview {
     NavigationStack { HistoryView() }
-        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self], inMemory: true)
+        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self], inMemory: true)
 }

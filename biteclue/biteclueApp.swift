@@ -15,7 +15,7 @@ struct biteclueApp: App {
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     init() {
-        let schema = Schema([Food.self, FoodLog.self, Symptom.self, SymptomLog.self])
+        let schema = Schema([Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self])
         let configuration = ModelConfiguration(schema: schema)
         do {
             modelContainer = try ModelContainer(for: schema, configurations: [configuration])

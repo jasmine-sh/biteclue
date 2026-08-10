@@ -26,6 +26,16 @@ struct SettingsView: View {
             }
 
             Section {
+                NavigationLink {
+                    KnownSensitivitiesView()
+                } label: {
+                    Label("Known Sensitivities", systemImage: "exclamationmark.triangle")
+                }
+            } footer: {
+                Text("Tell BiteClue about foods or ingredients you already know you're sensitive to, so it can flag them directly when you scan or search — separate from the app's inferred pattern analysis.")
+            }
+
+            Section {
                 Toggle(isOn: Binding(
                     get: { viewModel.hasSampleData },
                     set: { _ in
@@ -136,5 +146,5 @@ private extension Bundle {
 
 #Preview {
     NavigationStack { SettingsView() }
-        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self], inMemory: true)
+        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self], inMemory: true)
 }

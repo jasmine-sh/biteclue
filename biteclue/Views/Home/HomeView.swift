@@ -18,6 +18,7 @@ struct HomeView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \FoodLog.dateEaten, order: .reverse) private var allFoodLogs: [FoodLog]
     @Query(sort: \SymptomLog.dateStarted, order: .reverse) private var allSymptomLogs: [SymptomLog]
+    @Query private var knownSensitivities: [KnownSensitivity]
 
     @State private var viewModel = HomeViewModel()
     @State private var activeSheet: HomeSheet?
@@ -47,7 +48,7 @@ struct HomeView: View {
                     emptyMessage: "Start by logging something you ate."
                 ) {
                     ForEach(todaysFoodLogs) { log in
-                        FoodCard(foodLog: log, associationLookup: viewModel.associationLookup)
+                        FoodCard(foodLog: log, associationLookup: viewModel.associationLookup, knownSensitivities: knownSensitivities)
                     }
                 }
 
@@ -224,5 +225,5 @@ private struct StatCard: View {
 
 #Preview {
     NavigationStack { HomeView() }
-        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self], inMemory: true)
+        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self], inMemory: true)
 }

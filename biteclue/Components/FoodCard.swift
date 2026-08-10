@@ -8,6 +8,7 @@ import SwiftUI
 struct FoodCard: View {
     let foodLog: FoodLog
     var associationLookup: [String: AssociationTier] = [:]
+    var knownSensitivities: [KnownSensitivity] = []
     var showsIngredients: Bool = true
 
     var body: some View {
@@ -32,7 +33,11 @@ struct FoodCard: View {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 6) {
                             ForEach(ingredients, id: \.self) { ingredient in
-                                IngredientBadge(name: ingredient, tier: associationLookup[ingredient])
+                                IngredientBadge(
+                                    name: ingredient,
+                                    tier: associationLookup[ingredient],
+                                    isKnownSensitivity: KnownSensitivity.matching(ingredient, in: knownSensitivities)
+                                )
                             }
                         }
                     }

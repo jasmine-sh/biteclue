@@ -53,7 +53,7 @@ enum DefaultSymptom: String, CaseIterable {
         case .bloating: return "wind"
         case .gas: return "aqi.medium"
         case .abdominalPain: return "bolt.heart"
-        case .nausea: return "waveform.path.ecg"
+        case .nausea: return "ring.dashed"
         case .diarrhea: return "drop.triangle"
         case .constipation: return "hourglass"
         case .headache: return "brain.head.profile"

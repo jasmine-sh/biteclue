@@ -21,6 +21,10 @@ final class ProductDetailViewModel {
 
     let result: FoodSearchResult
     private(set) var flaggedIngredients: [IngredientAssociation] = []
+    /// Ingredients in this product that match a sensitivity the user told
+    /// the app about directly (Settings > Known Sensitivities) — independent
+    /// of logged history, so this is populated even with zero food logs.
+    private(set) var matchedSensitivities: [KnownSensitivity] = []
     private(set) var hasAnalyzed = false
     private(set) var didLog = false
     var logErrorMessage: String?
@@ -33,6 +37,11 @@ final class ProductDetailViewModel {
     }
 
     func analyzeHistory(persistence: PersistenceService) {
+        let sensitivities = persistence.fetchAllKnownSensitivities()
+        matchedSensitivities = sensitivities.filter { sensitivity in
+            result.normalizedIngredients.contains { sensitivity.matches(ingredient: $0) }
+        }
+
         let foodLogs = persistence.fetchAllFoodLogs()
         let symptomLogs = persistence.fetchAllSymptomLogs()
         guard !foodLogs.isEmpty else {
@@ -51,6 +60,10 @@ final class ProductDetailViewModel {
 
     func tier(for ingredient: String) -> AssociationTier? {
         flaggedIngredients.first { $0.ingredient == ingredient }?.tier
+    }
+
+    func isKnownSensitivity(_ ingredient: String) -> Bool {
+        KnownSensitivity.matching(ingredient, in: matchedSensitivities)
     }
 
     var historyStatus: HistoryStatus {

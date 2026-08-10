@@ -8,12 +8,16 @@ import SwiftData
 import Foundation
 @testable import biteclue
 
-@Suite("PersistenceService")
+// Serialized: each test spins up its own in-memory ModelContainer, and
+// running many of those concurrently (the Swift Testing default) has been
+// observed to crash the test process — likely a SwiftData/Core Data
+// thread-safety issue when several containers are created at once.
+@Suite("PersistenceService", .serialized)
 @MainActor
 struct PersistenceServiceTests {
 
     private func makeContext() throws -> ModelContext {
-        let schema = Schema([Food.self, FoodLog.self, Symptom.self, SymptomLog.self])
+        let schema = Schema([Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: schema, configurations: [config])
         return ModelContext(container)
@@ -107,5 +111,24 @@ struct PersistenceServiceTests {
 
         #expect(persistence.fetchAllFoods().isEmpty)
         #expect(persistence.fetchAllFoodLogs().isEmpty)
+    }
+
+    @Test("Creating a known sensitivity normalizes the ingredient name")
+    func createKnownSensitivityNormalizesName() throws {
+        let persistence = PersistenceService(modelContext: try makeContext())
+        let sensitivity = try persistence.createKnownSensitivity(ingredientName: "  MILK. ", kind: .allergy)
+
+        #expect(sensitivity.ingredientName == "milk")
+        #expect(persistence.fetchAllKnownSensitivities().count == 1)
+    }
+
+    @Test("Deleting all data clears known sensitivities")
+    func deleteAllDataClearsKnownSensitivities() throws {
+        let persistence = PersistenceService(modelContext: try makeContext())
+        try persistence.createKnownSensitivity(ingredientName: "peanuts", kind: .allergy)
+
+        try persistence.deleteAllData()
+
+        #expect(persistence.fetchAllKnownSensitivities().isEmpty)
     }
 }

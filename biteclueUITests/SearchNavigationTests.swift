@@ -55,4 +55,39 @@ final class SearchNavigationTests: XCTestCase {
         let logButton = app.buttons["Log This Food"]
         XCTAssertTrue(logButton.waitForExistence(timeout: 5), "Tapping a search result did not navigate to ProductDetailView")
     }
+
+    /// Regression test: with no logged foods yet, the search List has no
+    /// rows/sections before the user types anything. `.searchable` with
+    /// `.automatic` placement could silently fail to visually render the
+    /// search bar in that state — `.exists` alone doesn't catch this since
+    /// it doesn't require the element to be visible/hittable, only present
+    /// in the accessibility tree. Fixed by forcing
+    /// `.navigationBarDrawer(displayMode: .always)`.
+    @MainActor
+    func testSearchFieldVisibleWithNoLoggedFoods() throws {
+        let app = XCUIApplication()
+        app.launchArguments += ["-hasCompletedOnboarding", "true", "-UITestMockFoodService"]
+        app.launch()
+
+        if app.buttons["Skip"].waitForExistence(timeout: 2) {
+            app.buttons["Skip"].tap()
+        }
+
+        let logTab = app.tabBars.buttons["Log"]
+        XCTAssertTrue(logTab.waitForExistence(timeout: 5), "Log tab not found")
+        logTab.tap()
+
+        let searchByName = app.staticTexts["Search by Name"]
+        XCTAssertTrue(searchByName.waitForExistence(timeout: 5), "Search by Name row not found")
+        searchByName.tap()
+
+        let searchField = app.searchFields.firstMatch
+        XCTAssertTrue(searchField.waitForExistence(timeout: 5), "Search field not found")
+        XCTAssertTrue(searchField.isHittable, "Search field exists but isn't visually hittable")
+
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.lifetime = .keepAlways
+        attachment.name = "SearchScreenEmptyState"
+        add(attachment)
+    }
 }

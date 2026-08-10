@@ -129,6 +129,26 @@ final class PersistenceService {
         (try? modelContext.fetch(FetchDescriptor<SymptomLog>(sortBy: [SortDescriptor(\.dateStarted, order: .reverse)]))) ?? []
     }
 
+    // MARK: - Known sensitivities
+
+    func fetchAllKnownSensitivities() -> [KnownSensitivity] {
+        (try? modelContext.fetch(FetchDescriptor<KnownSensitivity>(sortBy: [SortDescriptor(\.ingredientName)]))) ?? []
+    }
+
+    @discardableResult
+    func createKnownSensitivity(ingredientName: String, kind: SensitivityKind, notes: String? = nil) throws -> KnownSensitivity {
+        let normalized = FoodService.normalize(ingredientName)
+        let sensitivity = KnownSensitivity(ingredientName: normalized, kind: kind, notes: notes)
+        modelContext.insert(sensitivity)
+        try modelContext.save()
+        return sensitivity
+    }
+
+    func deleteKnownSensitivity(_ sensitivity: KnownSensitivity) throws {
+        modelContext.delete(sensitivity)
+        try modelContext.save()
+    }
+
     // MARK: - Timeline
 
     func fetchTimeline() -> [TimelineEntry] {
@@ -144,6 +164,7 @@ final class PersistenceService {
         try modelContext.delete(model: FoodLog.self)
         try modelContext.delete(model: Food.self)
         try modelContext.delete(model: Symptom.self)
+        try modelContext.delete(model: KnownSensitivity.self)
         try modelContext.save()
         seedDefaultSymptomsIfNeeded()
     }
@@ -170,7 +191,8 @@ final class PersistenceService {
         let bundle = ExportBundle(
             exportedAt: Date(),
             foodLogs: fetchAllFoodLogs().map(FoodLogExport.init),
-            symptomLogs: fetchAllSymptomLogs().map(SymptomLogExport.init)
+            symptomLogs: fetchAllSymptomLogs().map(SymptomLogExport.init),
+            knownSensitivities: fetchAllKnownSensitivities().map(KnownSensitivityExport.init)
         )
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
@@ -210,6 +232,21 @@ private struct ExportBundle: Codable {
     let exportedAt: Date
     let foodLogs: [FoodLogExport]
     let symptomLogs: [SymptomLogExport]
+    let knownSensitivities: [KnownSensitivityExport]
+}
+
+private struct KnownSensitivityExport: Codable {
+    let ingredientName: String
+    let kind: String
+    let notes: String?
+    let dateAdded: Date
+
+    init(_ sensitivity: KnownSensitivity) {
+        ingredientName = sensitivity.ingredientName
+        kind = sensitivity.kind.rawValue
+        notes = sensitivity.notes
+        dateAdded = sensitivity.dateAdded
+    }
 }
 
 private struct FoodLogExport: Codable {
