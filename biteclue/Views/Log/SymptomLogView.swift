@@ -19,11 +19,30 @@ struct SymptomLogView: View {
     @State private var showingAddCustom = false
     @State private var customSymptomName = ""
 
+    /// Most-recently-logged symptoms first; symptoms never logged fall back
+    /// to alphabetical order (their existing `allSymptoms` order) at the end.
+    private var orderedSymptoms: [Symptom] {
+        allSymptoms.sorted { lhs, rhs in
+            let lhsDate = lhs.logs?.map(\.dateStarted).max()
+            let rhsDate = rhs.logs?.map(\.dateStarted).max()
+            switch (lhsDate, rhsDate) {
+            case let (lhsDate?, rhsDate?):
+                return lhsDate > rhsDate
+            case (.some, .none):
+                return true
+            case (.none, .some):
+                return false
+            case (.none, .none):
+                return false
+            }
+        }
+    }
+
     var body: some View {
         Form {
             Section {
                 FlowLayout(spacing: 8) {
-                    ForEach(allSymptoms) { symptom in
+                    ForEach(orderedSymptoms) { symptom in
                         SymptomChip(
                             symptom: symptom,
                             isSelected: viewModel.isSelected(symptom)
@@ -54,12 +73,8 @@ struct SymptomLogView: View {
             }
 
             Section("How severe?") {
-                Picker("Severity", selection: $viewModel.severity) {
-                    ForEach(SymptomSeverity.allCases) { severity in
-                        Text(severity.label).tag(severity)
-                    }
-                }
-                .pickerStyle(.segmented)
+                SeveritySegmentedControl(selection: $viewModel.severity)
+                    .padding(.vertical, 4)
             }
 
             Section("When did it start?") {

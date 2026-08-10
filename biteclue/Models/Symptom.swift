@@ -55,7 +55,7 @@ enum DefaultSymptom: String, CaseIterable {
         case .abdominalPain: return "bolt.heart"
         case .nausea: return "ring.dashed"
         case .diarrhea: return "drop.triangle"
-        case .constipation: return "hourglass"
+        case .constipation: return "sensor.radiowaves.left.and.right.fill"
         case .headache: return "brain.head.profile"
         case .fatigue: return "battery.25"
         case .skinIrritation: return "hand.raised"

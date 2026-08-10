@@ -46,10 +46,10 @@ extension AssociationTier {
 extension SymptomSeverity {
     var color: Color {
         switch self {
-        case .mild: return .yellow
+        case .mild: return Color(red: 0.8, green: 0.6, blue: 0.0)
         case .moderate: return .orange
-        case .severe: return .red
-        case .veryServere: return .purple
+        case .severe: return Color(red: 0.95, green: 0.35, blue: 0.15)
+        case .verySevere: return .red
         }
     }
 
@@ -58,7 +58,7 @@ extension SymptomSeverity {
         case .mild: return "😐"
         case .moderate: return "😣"
         case .severe: return "😖"
-        case .veryServere: return "🤒"
+        case .verySevere: return "🤒"
         }
     }
 }

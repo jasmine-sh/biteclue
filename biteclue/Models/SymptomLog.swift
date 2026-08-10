@@ -12,7 +12,7 @@ enum SymptomSeverity: Int, Codable, CaseIterable, Comparable, Identifiable {
     case mild = 1
     case moderate = 2
     case severe = 3
-    case veryServere = 4
+    case verySevere = 4
 
     var id: Int { rawValue }
 
@@ -21,7 +21,7 @@ enum SymptomSeverity: Int, Codable, CaseIterable, Comparable, Identifiable {
         case .mild: return "Mild"
         case .moderate: return "Moderate"
         case .severe: return "Severe"
-        case .veryServere: return "Very Severe"
+        case .verySevere: return "Very Severe"
         }
     }
 
