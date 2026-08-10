@@ -23,6 +23,11 @@ struct OFFProduct: Decodable {
     let productName: String?
     let brands: String?
     let ingredientsText: String?
+    /// English-specific ingredient text, when Open Food Facts has one.
+    /// Contributors can submit ingredient lists in any language, so the
+    /// generic `ingredientsText` is sometimes not in English — this is
+    /// preferred when present.
+    let ingredientsTextEn: String?
     let servingSize: String?
     let quantity: String?
     let imageFrontThumbUrl: String?
@@ -33,6 +38,7 @@ struct OFFProduct: Decodable {
         productName: String? = nil,
         brands: String? = nil,
         ingredientsText: String? = nil,
+        ingredientsTextEn: String? = nil,
         servingSize: String? = nil,
         quantity: String? = nil,
         imageFrontThumbUrl: String? = nil,
@@ -42,6 +48,7 @@ struct OFFProduct: Decodable {
         self.productName = productName
         self.brands = brands
         self.ingredientsText = ingredientsText
+        self.ingredientsTextEn = ingredientsTextEn
         self.servingSize = servingSize
         self.quantity = quantity
         self.imageFrontThumbUrl = imageFrontThumbUrl
