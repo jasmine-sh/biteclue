@@ -68,6 +68,35 @@ struct PersistenceServiceTests {
         #expect(timeline.first?.date == later)
     }
 
+    @Test("Re-scanning a known barcode backfills a missing image on the existing Food")
+    func findOrCreateFoodBackfillsMissingImage() throws {
+        let persistence = PersistenceService(modelContext: try makeContext())
+        let original = try persistence.saveFood(Food(
+            name: "Greek Yogurt",
+            barcode: "1234567890",
+            normalizedIngredients: ["milk"],
+            source: .openFoodFacts
+        ))
+        #expect(original.imageURL == nil)
+
+        let freshResult = FoodSearchResult(
+            name: "Greek Yogurt",
+            brand: "Chobani",
+            barcode: "1234567890",
+            ingredientsRawText: "Milk, Cultures",
+            normalizedIngredients: ["milk", "cultures"],
+            servingSize: "1 cup",
+            servingUnit: nil,
+            source: .openFoodFacts,
+            imageURL: URL(string: "https://images.openfoodfacts.org/front.jpg")
+        )
+
+        let food = try persistence.findOrCreateFood(from: freshResult)
+        #expect(food.id == original.id)
+        #expect(food.imageURL == freshResult.imageURL)
+        #expect(persistence.fetchAllFoods().count == 1)
+    }
+
     @Test("Deleting all data clears foods, food logs, and symptoms")
     func deleteAllData() throws {
         let persistence = PersistenceService(modelContext: try makeContext())

@@ -40,7 +40,7 @@ final class FoodService: FoodServicing {
             URLQueryItem(name: "action", value: "process"),
             URLQueryItem(name: "json", value: "1"),
             URLQueryItem(name: "page_size", value: "25"),
-            URLQueryItem(name: "fields", value: "code,product_name,brands,ingredients_text,serving_size,quantity"),
+            URLQueryItem(name: "fields", value: "code,product_name,brands,ingredients_text,serving_size,quantity,image_front_thumb_url,image_url"),
         ]
 
         guard let url = components.url else { throw NetworkError.invalidURL }
@@ -62,7 +62,7 @@ final class FoodService: FoodServicing {
         ) else { throw NetworkError.invalidURL }
 
         components.queryItems = [
-            URLQueryItem(name: "fields", value: "code,product_name,brands,ingredients_text,serving_size,quantity"),
+            URLQueryItem(name: "fields", value: "code,product_name,brands,ingredients_text,serving_size,quantity,image_front_thumb_url,image_url"),
         ]
 
         guard let url = components.url else { throw NetworkError.invalidURL }
@@ -86,6 +86,11 @@ final class FoodService: FoodServicing {
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .flatMap { $0.isEmpty ? nil : $0 }
 
+        // Prefer the small thumbnail (faster to load in lists); fall back to
+        // the full-size photo if that's all the product has.
+        let imageURLString = product.imageFrontThumbUrl ?? product.imageUrl
+        let imageURL = imageURLString.flatMap(URL.init)
+
         return FoodSearchResult(
             name: rawName,
             brand: brand,
@@ -94,7 +99,8 @@ final class FoodService: FoodServicing {
             normalizedIngredients: parseIngredients(from: product.ingredientsText),
             servingSize: product.servingSize,
             servingUnit: nil,
-            source: source
+            source: source,
+            imageURL: imageURL
         )
     }
 

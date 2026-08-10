@@ -20,6 +20,7 @@ struct FoodSearchResult: Identifiable, Hashable {
     let servingSize: String?
     let servingUnit: String?
     let source: FoodSource
+    var imageURL: URL? = nil
 
     var hasIngredients: Bool { !normalizedIngredients.isEmpty }
 
@@ -32,7 +33,8 @@ struct FoodSearchResult: Identifiable, Hashable {
             normalizedIngredients: normalizedIngredients,
             servingSize: servingSize,
             servingUnit: servingUnit,
-            source: source
+            source: source,
+            imageURLString: imageURL?.absoluteString
         )
     }
 }

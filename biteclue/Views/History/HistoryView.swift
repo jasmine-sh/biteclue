@@ -32,6 +32,8 @@ struct HistoryView: View {
 
     @State private var filter = HistoryFilter()
     @State private var showingFilters = false
+    @State private var associationLookup: [String: AssociationTier] = [:]
+    private let analysisService = IngredientAnalysisService()
 
     private var filteredEntries: [TimelineEntry] {
         var result: [TimelineEntry] = []
@@ -83,7 +85,7 @@ struct HistoryView: View {
                     ForEach(groupedByDay, id: \.day) { group in
                         Section(AppDateFormat.relativeDay(for: group.day)) {
                             ForEach(group.entries) { entry in
-                                TimelineEntryRow(entry: entry)
+                                TimelineEntryRow(entry: entry, associationLookup: associationLookup)
                                     .listRowSeparator(.hidden)
                                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
                             }
@@ -107,6 +109,18 @@ struct HistoryView: View {
         .sheet(isPresented: $showingFilters) {
             HistoryFilterSheet(filter: $filter)
         }
+        .onAppear(perform: refreshAssociations)
+        .onChange(of: allFoodLogs.count) { _, _ in refreshAssociations() }
+        .onChange(of: allSymptomLogs.count) { _, _ in refreshAssociations() }
+    }
+
+    private func refreshAssociations() {
+        let associations = analysisService.analyze(foodLogs: allFoodLogs, symptomLogs: allSymptomLogs)
+        associationLookup = Dictionary(
+            uniqueKeysWithValues: associations
+                .filter { $0.tier > .insufficientData }
+                .map { ($0.ingredient, $0.tier) }
+        )
     }
 }
 

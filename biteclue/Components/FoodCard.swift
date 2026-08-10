@@ -12,9 +12,7 @@ struct FoodCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: Theme.Spacing.md) {
-            Text(FoodEmoji.emoji(for: foodLog.food?.name ?? ""))
-                .font(.system(size: 32))
-                .accessibilityHidden(true)
+            FoodImageView(url: foodLog.food?.imageURL, foodName: foodLog.food?.name ?? "")
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(foodLog.food?.name ?? "Unknown food")

@@ -77,26 +77,30 @@ private struct FoodResultRow: View {
     let result: FoodSearchResult
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(result.name)
-                .font(.headline)
-            if let brand = result.brand {
-                Text(brand)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            HStack(spacing: 8) {
-                if let serving = result.servingSize {
-                    Label(serving, systemImage: "scalemass")
+        HStack(alignment: .top, spacing: Theme.Spacing.md) {
+            FoodImageView(url: result.imageURL, foodName: result.name, size: 50)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(result.name)
+                    .font(.headline)
+                if let brand = result.brand {
+                    Text(brand)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                if result.hasIngredients {
-                    Label("Ingredients listed", systemImage: "list.bullet")
-                } else {
-                    Label("No ingredients listed", systemImage: "questionmark.circle")
+                HStack(spacing: 8) {
+                    if let serving = result.servingSize {
+                        Label(serving, systemImage: "scalemass")
+                    }
+                    if result.hasIngredients {
+                        Label("Ingredients listed", systemImage: "list.bullet")
+                    } else {
+                        Label("No ingredients listed", systemImage: "questionmark.circle")
+                    }
                 }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
         }
         .padding(.vertical, 4)
     }

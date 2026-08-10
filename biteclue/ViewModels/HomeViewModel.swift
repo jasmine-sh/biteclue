@@ -13,6 +13,9 @@ import Foundation
 @Observable
 final class HomeViewModel {
     private(set) var topTriggers: [IngredientAssociation] = []
+    /// Every ingredient with a notable association, not just the top-3
+    /// teaser — used to highlight ingredient badges on food cards.
+    private(set) var associationLookup: [String: AssociationTier] = [:]
     private let analysisService: IngredientAnalysisService
 
     init(analysisService: IngredientAnalysisService = IngredientAnalysisService()) {
@@ -21,6 +24,8 @@ final class HomeViewModel {
 
     func refreshTriggers(foodLogs: [FoodLog], symptomLogs: [SymptomLog]) {
         let associations = analysisService.analyze(foodLogs: foodLogs, symptomLogs: symptomLogs)
-        topTriggers = Array(associations.filter { $0.tier > .insufficientData }.prefix(3))
+        let notable = associations.filter { $0.tier > .insufficientData }
+        topTriggers = Array(notable.prefix(3))
+        associationLookup = Dictionary(uniqueKeysWithValues: notable.map { ($0.ingredient, $0.tier) })
     }
 }

@@ -47,7 +47,7 @@ struct HomeView: View {
                     emptyMessage: "Start by logging something you ate."
                 ) {
                     ForEach(todaysFoodLogs) { log in
-                        FoodCard(foodLog: log)
+                        FoodCard(foodLog: log, associationLookup: viewModel.associationLookup)
                     }
                 }
 

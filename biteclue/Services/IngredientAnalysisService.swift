@@ -78,6 +78,14 @@ struct IngredientAnalysisService {
 
     // MARK: - Public API
 
+    /// Ingredients that are never surfaced as a possible trigger, even if
+    /// they clear every statistical threshold. Water appears in a huge
+    /// share of packaged foods and carries no plausible mechanism for the
+    /// symptoms this app tracks, so treating it as a "trigger" would just
+    /// be noise reflecting how often it's an ingredient at all, not any
+    /// meaningful pattern.
+    static let excludedIngredients: Set<String> = ["water"]
+
     /// Analyzes the user's full history and returns one association per
     /// ingredient that has ever appeared in a logged food, sorted with the
     /// most notable (highest tier, then highest score) first.
@@ -86,6 +94,7 @@ struct IngredientAnalysisService {
         guard !exposures.isEmpty else { return [] }
 
         let allIngredients = Set(exposures.flatMap { $0.ingredients })
+            .subtracting(Self.excludedIngredients)
         let associations = allIngredients.map { ingredient in
             analyzeIngredient(ingredient, exposures: exposures)
         }

@@ -34,12 +34,17 @@ struct SymptomLogView: View {
                     Button {
                         showingAddCustom = true
                     } label: {
-                        Label("Custom", systemImage: "plus")
-                            .font(.subheadline)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 8)
-                            .background(Capsule().strokeBorder(.tertiary))
+                        HStack(spacing: 6) {
+                            Image(systemName: "plus")
+                                .frame(width: 16, height: 16)
+                            Text("Custom")
+                        }
+                        .font(.subheadline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(Capsule().strokeBorder(.tertiary))
                     }
+                    .buttonStyle(.plain)
                 }
                 .padding(.vertical, 4)
             } header: {
@@ -105,16 +110,21 @@ private struct SymptomChip: View {
 
     var body: some View {
         Button(action: action) {
-            Label(symptom.name, systemImage: symptom.iconName)
-                .font(.subheadline)
-                .fontWeight(isSelected ? .semibold : .regular)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .foregroundStyle(isSelected ? Color.white : Color.primary)
-                .background(
-                    Capsule().fill(isSelected ? Color.accentColor : Color(uiColor: .tertiarySystemFill))
-                )
+            HStack(spacing: 6) {
+                Image(systemName: symptom.iconName)
+                    .frame(width: 16, height: 16)
+                Text(symptom.name)
+            }
+            .font(.subheadline)
+            .fontWeight(isSelected ? .semibold : .regular)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .foregroundStyle(isSelected ? Color.white : Color.primary)
+            .background(
+                Capsule().fill(isSelected ? Color.accentColor : Color(uiColor: .tertiarySystemFill))
+            )
         }
+        .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
 }

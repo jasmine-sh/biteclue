@@ -72,24 +72,28 @@ struct ProductDetailView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(result.name)
-                .font(.title2.bold())
-            if let brand = result.brand {
-                Text(brand)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            HStack(spacing: 12) {
-                if let serving = result.servingSize {
-                    Label(serving, systemImage: "scalemass")
+        HStack(alignment: .top, spacing: Theme.Spacing.md) {
+            FoodImageView(url: result.imageURL, foodName: result.name, size: 72, cornerRadius: 14)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(result.name)
+                    .font(.title2.bold())
+                if let brand = result.brand {
+                    Text(brand)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                if let barcode = result.barcode {
-                    Label(barcode, systemImage: "barcode")
+                HStack(spacing: 12) {
+                    if let serving = result.servingSize {
+                        Label(serving, systemImage: "scalemass")
+                    }
+                    if let barcode = result.barcode {
+                        Label(barcode, systemImage: "barcode")
+                    }
                 }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
-            .font(.caption)
-            .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

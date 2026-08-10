@@ -52,9 +52,29 @@ final class PersistenceService {
     @discardableResult
     func findOrCreateFood(from result: FoodSearchResult) throws -> Food {
         if let barcode = result.barcode, let existing = findFood(byBarcode: barcode) {
+            backfillMissingFields(on: existing, from: result)
+            try modelContext.save()
             return existing
         }
         return try saveFood(result.makeFood())
+    }
+
+    /// Fills in fields on an already-persisted `Food` that are currently
+    /// empty using a freshly fetched search/scan result — e.g. a product
+    /// logged before image support existed, or before Open Food Facts had
+    /// a photo/ingredient list for it, will pick those up the next time
+    /// it's looked up. Never overwrites data that's already present.
+    private func backfillMissingFields(on food: Food, from result: FoodSearchResult) {
+        if food.imageURLString == nil, let imageURL = result.imageURL {
+            food.imageURLString = imageURL.absoluteString
+        }
+        if food.ingredientsRawText == nil, let ingredientsRawText = result.ingredientsRawText {
+            food.ingredientsRawText = ingredientsRawText
+            food.normalizedIngredients = result.normalizedIngredients
+        }
+        if food.servingSize == nil, let servingSize = result.servingSize {
+            food.servingSize = servingSize
+        }
     }
 
     @discardableResult

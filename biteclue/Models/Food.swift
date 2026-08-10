@@ -39,6 +39,14 @@ final class Food {
     var servingSize: String?
     var servingUnit: String?
 
+    /// Product photo URL, when the source provided one (e.g. Open Food
+    /// Facts). Manually entered foods and products without a photo simply
+    /// have none — views fall back to a generic icon in that case.
+    var imageURLString: String?
+    var imageURL: URL? {
+        imageURLString.flatMap(URL.init)
+    }
+
     private var sourceRawValue: String = FoodSource.manualEntry.rawValue
     var source: FoodSource {
         get { FoodSource(rawValue: sourceRawValue) ?? .manualEntry }
@@ -62,7 +70,8 @@ final class Food {
         servingUnit: String? = nil,
         source: FoodSource = .manualEntry,
         notes: String? = nil,
-        dateAdded: Date = Date()
+        dateAdded: Date = Date(),
+        imageURLString: String? = nil
     ) {
         self.id = id
         self.name = name
@@ -75,6 +84,7 @@ final class Food {
         self.sourceRawValue = source.rawValue
         self.notes = notes
         self.dateAdded = dateAdded
+        self.imageURLString = imageURLString
     }
 
     var hasIngredients: Bool { !normalizedIngredients.isEmpty }

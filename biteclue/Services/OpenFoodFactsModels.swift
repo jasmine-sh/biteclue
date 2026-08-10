@@ -25,4 +25,26 @@ struct OFFProduct: Decodable {
     let ingredientsText: String?
     let servingSize: String?
     let quantity: String?
+    let imageFrontThumbUrl: String?
+    let imageUrl: String?
+
+    init(
+        code: String? = nil,
+        productName: String? = nil,
+        brands: String? = nil,
+        ingredientsText: String? = nil,
+        servingSize: String? = nil,
+        quantity: String? = nil,
+        imageFrontThumbUrl: String? = nil,
+        imageUrl: String? = nil
+    ) {
+        self.code = code
+        self.productName = productName
+        self.brands = brands
+        self.ingredientsText = ingredientsText
+        self.servingSize = servingSize
+        self.quantity = quantity
+        self.imageFrontThumbUrl = imageFrontThumbUrl
+        self.imageUrl = imageUrl
+    }
 }

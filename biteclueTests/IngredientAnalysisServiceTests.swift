@@ -101,6 +101,26 @@ struct IngredientAnalysisServiceTests {
         #expect(appleAssociation.tier == .insufficientData)
     }
 
+    // MARK: - Excluded ingredients
+
+    @Test("Water is never surfaced as a trigger, even with a strong statistical signal")
+    func waterIsAlwaysExcluded() throws {
+        let service = IngredientAnalysisService()
+        let water = makeFood(name: "Bottled Water", ingredients: ["water"])
+        let bloating = makeSymptom("Bloating")
+        var foodLogs: [FoodLog] = []
+        var symptomLogs: [SymptomLog] = []
+
+        for i in 0..<6 {
+            let log = makeFoodLog(food: water, daysAgo: 50 + i)
+            foodLogs.append(log)
+            symptomLogs.append(makeSymptomLog([bloating], after: log, delayHours: 3))
+        }
+
+        let result = service.analyze(foodLogs: foodLogs, symptomLogs: symptomLogs)
+        #expect(result.first { $0.ingredient == "water" } == nil)
+    }
+
     // MARK: - No association
 
     @Test("An ingredient with too few symptom-linked exposures is not flagged")
