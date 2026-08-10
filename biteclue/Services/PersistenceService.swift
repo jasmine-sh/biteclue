@@ -149,6 +149,35 @@ final class PersistenceService {
         try modelContext.save()
     }
 
+    // MARK: - Diet preferences
+
+    func fetchSelectedDietTypes() -> [DietType] {
+        let preferences = (try? modelContext.fetch(FetchDescriptor<DietPreference>())) ?? []
+        return preferences.map(\.dietType)
+    }
+
+    func isDietSelected(_ dietType: DietType) -> Bool {
+        fetchSelectedDietTypes().contains(dietType)
+    }
+
+    /// Turns a diet preference on or off. Diets are a fixed catalog
+    /// (`DietType`), so this is a toggle rather than free-form create/delete.
+    /// The catalog is small (currently 10 entries), so this just fetches
+    /// everything and filters in Swift rather than needing a predicate on
+    /// the model's private raw-value storage.
+    func setDiet(_ dietType: DietType, selected: Bool) throws {
+        let allPreferences = (try? modelContext.fetch(FetchDescriptor<DietPreference>())) ?? []
+        let existing = allPreferences.first { $0.dietType == dietType }
+
+        if selected {
+            guard existing == nil else { return }
+            modelContext.insert(DietPreference(dietType: dietType))
+        } else if let existing {
+            modelContext.delete(existing)
+        }
+        try modelContext.save()
+    }
+
     // MARK: - Timeline
 
     func fetchTimeline() -> [TimelineEntry] {
@@ -165,6 +194,7 @@ final class PersistenceService {
         try modelContext.delete(model: Food.self)
         try modelContext.delete(model: Symptom.self)
         try modelContext.delete(model: KnownSensitivity.self)
+        try modelContext.delete(model: DietPreference.self)
         try modelContext.save()
         seedDefaultSymptomsIfNeeded()
     }
@@ -192,7 +222,8 @@ final class PersistenceService {
             exportedAt: Date(),
             foodLogs: fetchAllFoodLogs().map(FoodLogExport.init),
             symptomLogs: fetchAllSymptomLogs().map(SymptomLogExport.init),
-            knownSensitivities: fetchAllKnownSensitivities().map(KnownSensitivityExport.init)
+            knownSensitivities: fetchAllKnownSensitivities().map(KnownSensitivityExport.init),
+            dietPreferences: fetchSelectedDietTypes().map(\.rawValue)
         )
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
@@ -233,6 +264,7 @@ private struct ExportBundle: Codable {
     let foodLogs: [FoodLogExport]
     let symptomLogs: [SymptomLogExport]
     let knownSensitivities: [KnownSensitivityExport]
+    let dietPreferences: [String]
 }
 
 private struct KnownSensitivityExport: Codable {

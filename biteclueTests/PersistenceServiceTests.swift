@@ -17,7 +17,7 @@ import Foundation
 struct PersistenceServiceTests {
 
     private func makeContext() throws -> ModelContext {
-        let schema = Schema([Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self])
+        let schema = Schema([Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self, DietPreference.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
         let container = try ModelContainer(for: schema, configurations: [config])
         return ModelContext(container)
@@ -130,5 +130,31 @@ struct PersistenceServiceTests {
         try persistence.deleteAllData()
 
         #expect(persistence.fetchAllKnownSensitivities().isEmpty)
+    }
+
+    @Test("Turning a diet preference on and off toggles it correctly")
+    func setDietTogglesSelection() throws {
+        let persistence = PersistenceService(modelContext: try makeContext())
+
+        try persistence.setDiet(.dairyFree, selected: true)
+        #expect(persistence.isDietSelected(.dairyFree))
+        #expect(persistence.fetchSelectedDietTypes() == [.dairyFree])
+
+        try persistence.setDiet(.dairyFree, selected: true) // turning on twice shouldn't duplicate
+        #expect(persistence.fetchSelectedDietTypes().count == 1)
+
+        try persistence.setDiet(.dairyFree, selected: false)
+        #expect(!persistence.isDietSelected(.dairyFree))
+        #expect(persistence.fetchSelectedDietTypes().isEmpty)
+    }
+
+    @Test("Deleting all data clears diet preferences")
+    func deleteAllDataClearsDietPreferences() throws {
+        let persistence = PersistenceService(modelContext: try makeContext())
+        try persistence.setDiet(.vegan, selected: true)
+
+        try persistence.deleteAllData()
+
+        #expect(persistence.fetchSelectedDietTypes().isEmpty)
     }
 }

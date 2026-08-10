@@ -96,5 +96,5 @@ struct KnownSensitivitiesView: View {
 
 #Preview {
     NavigationStack { KnownSensitivitiesView() }
-        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self], inMemory: true)
+        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self, DietPreference.self], inMemory: true)
 }

@@ -36,6 +36,16 @@ struct SettingsView: View {
             }
 
             Section {
+                NavigationLink {
+                    DietPreferencesView()
+                } label: {
+                    Label("Dietary Preferences", systemImage: "fork.knife.circle")
+                }
+            } footer: {
+                Text("Mark diets you're trying to follow, like dairy-free or low FODMAP, and BiteClue will let you know when a scanned or searched food appears to fit.")
+            }
+
+            Section {
                 Toggle(isOn: Binding(
                     get: { viewModel.hasSampleData },
                     set: { _ in
@@ -146,5 +156,5 @@ private extension Bundle {
 
 #Preview {
     NavigationStack { SettingsView() }
-        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self], inMemory: true)
+        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self, DietPreference.self], inMemory: true)
 }

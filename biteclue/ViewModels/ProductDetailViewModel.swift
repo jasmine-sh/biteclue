@@ -25,6 +25,11 @@ final class ProductDetailViewModel {
     /// the app about directly (Settings > Known Sensitivities) — independent
     /// of logged history, so this is populated even with zero food logs.
     private(set) var matchedSensitivities: [KnownSensitivity] = []
+    /// One result per diet the user has turned on in Settings > Dietary
+    /// Preferences, checked against this product's ingredients. Empty when
+    /// the user hasn't selected any diets, or when the product has no
+    /// ingredient list to check against.
+    private(set) var dietFitResults: [DietFitResult] = []
     private(set) var hasAnalyzed = false
     private(set) var didLog = false
     var logErrorMessage: String?
@@ -40,6 +45,12 @@ final class ProductDetailViewModel {
         let sensitivities = persistence.fetchAllKnownSensitivities()
         matchedSensitivities = sensitivities.filter { sensitivity in
             result.normalizedIngredients.contains { sensitivity.matches(ingredient: $0) }
+        }
+
+        if result.hasIngredients {
+            dietFitResults = persistence.fetchSelectedDietTypes()
+                .map { $0.checkFit(against: result.normalizedIngredients) }
+                .sorted { !$0.fits && $1.fits }
         }
 
         let foodLogs = persistence.fetchAllFoodLogs()

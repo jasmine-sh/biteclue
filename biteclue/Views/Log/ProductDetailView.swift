@@ -32,6 +32,8 @@ struct ProductDetailView: View {
 
                 knownSensitivityCallout
 
+                dietPreferencesSection
+
                 if result.hasIngredients {
                     ingredientsSection
                 } else {
@@ -141,6 +143,51 @@ struct ProductDetailView: View {
         return "You've told BiteClue you're sensitive to \(count == 1 ? "an ingredient" : "\(count) ingredients") in this product."
     }
 
+    @ViewBuilder
+    private var dietPreferencesSection: some View {
+        if !viewModel.dietFitResults.isEmpty {
+            VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+                Text("Dietary Preferences")
+                    .font(.title3.bold())
+
+                VStack(spacing: Theme.Spacing.sm) {
+                    ForEach(viewModel.dietFitResults) { fit in
+                        dietFitRow(fit)
+                    }
+                }
+
+                Text("Based on common ingredients for each diet — not a certified or medical list. Always check the full label.")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .padding(.top, 2)
+            }
+            .cardStyle()
+        }
+    }
+
+    private func dietFitRow(_ fit: DietFitResult) -> some View {
+        HStack(alignment: .top, spacing: Theme.Spacing.sm) {
+            Image(systemName: fit.fits ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                .foregroundStyle(fit.fits ? .green : .orange)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(fit.dietType.rawValue)
+                    .font(.subheadline.bold())
+                if fit.fits {
+                    Text("Appears to fit")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Text("May not fit — contains \(fit.matchedIngredients.map { $0.capitalized }.joined(separator: ", "))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
     private var ingredientsSection: some View {
         VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
             Text("Ingredients")
@@ -233,5 +280,5 @@ struct ProductDetailView: View {
             source: .openFoodFacts
         ))
     }
-    .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self], inMemory: true)
+    .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self, KnownSensitivity.self, DietPreference.self], inMemory: true)
 }
