@@ -115,4 +115,56 @@ struct FoodServiceParsingTests {
         let result = FoodService.parseIngredients(from: "Soya Beans, And Sugar")
         #expect(result == ["soya beans", "sugar"])
     }
+
+    @Test("A leading 'Ingredients:' label is stripped, not treated as its own ingredient")
+    func leadingLabelIsStripped() {
+        let result = FoodService.parseIngredients(from: "Ingredients: Water, Salt")
+        #expect(result == ["water", "salt"])
+    }
+
+    @Test("A leading localized label ('Ingrédients :') is also stripped")
+    func leadingLocalizedLabelIsStripped() {
+        let result = FoodService.parseIngredients(from: "Ingrédients : Eau, Sel")
+        #expect(result == ["eau", "sel"])
+    }
+
+    @Test("Underscore allergen bold-markup is stripped, not left in the ingredient name")
+    func underscoreMarkupIsStripped() {
+        let result = FoodService.parseIngredients(from: "Fortified _Wheat_ Flour, _Wheat_ Starch, _Wheat_")
+        #expect(result == ["fortified wheat flour", "wheat starch", "wheat"])
+    }
+
+    @Test("A literal newline in the source acts as a separator, not part of one long token")
+    func newlineActsAsSeparator() {
+        let result = FoodService.parseIngredients(from: "Chicken\n\nWater\n\nBreadcrumbs")
+        #expect(result == ["chicken", "water", "breadcrumbs"])
+    }
+
+    @Test("An inline quantity annotation with a colon is stripped")
+    func inlineQuantityWithColonIsStripped() {
+        let result = FoodService.parseIngredients(from: "Chicken Breast : 64 %, Water")
+        #expect(result == ["chicken breast", "water"])
+    }
+
+    @Test("An inline quantity annotation without a colon is stripped")
+    func inlineQuantityWithoutColonIsStripped() {
+        let result = FoodService.parseIngredients(from: "Breadcrumbs 19 %, Salt")
+        #expect(result == ["breadcrumbs", "salt"])
+    }
+
+    @Test("French allergy boilerplate is truncated the same as the English markers")
+    func frenchBoilerplateIsTruncated() {
+        let result = FoodService.parseIngredients(
+            from: "Poulet, Eau. Peut contenir des traces de lait. Malgré toute la vigilance apportée."
+        )
+        #expect(result == ["poulet", "eau"])
+    }
+
+    @Test("A realistic messy EU-label ingredient string parses into clean tokens")
+    func realisticMessyLabelParsesCleanly() {
+        let result = FoodService.parseIngredients(
+            from: "Ingrédients :\n\nAiguillettes De Poulet : 64 %\n\nEau, Dextrose De Blé. Peut contenir des traces de lait."
+        )
+        #expect(result == ["aiguillettes de poulet", "eau", "dextrose de blé"])
+    }
 }

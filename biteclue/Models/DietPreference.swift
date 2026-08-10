@@ -78,7 +78,9 @@ enum DietType: String, CaseIterable, Identifiable, Codable {
 
     func checkFit(against ingredients: [String]) -> DietFitResult {
         let matched = ingredients.filter { ingredient in
-            excludedIngredientKeywords.contains { ingredient.contains($0) }
+            excludedIngredientKeywords.contains {
+                TextMatching.containsWholeWord(haystack: ingredient, needle: $0)
+            }
         }
         return DietFitResult(dietType: self, fits: matched.isEmpty, matchedIngredients: matched)
     }

@@ -39,6 +39,25 @@ struct KnownSensitivityMatchingTests {
         #expect(!sensitivity.matches(ingredient: "wheat"))
     }
 
+    @Test("A short ingredient that's a raw substring of a sensitivity does not falsely match")
+    func rawSubstringDoesNotFalselyMatch() {
+        // "pea" is a character substring of "peanuts" but a completely
+        // different food — must not be flagged as the same ingredient.
+        let sensitivity = KnownSensitivity(ingredientName: "peanuts", kind: .allergy)
+        #expect(!sensitivity.matches(ingredient: "pea"))
+        #expect(!sensitivity.matches(ingredient: "peas"))
+    }
+
+    @Test("A short sensitivity that's a raw substring of an ingredient does not falsely match")
+    func reverseRawSubstringDoesNotFalselyMatch() {
+        // "egg" is a character substring of "eggplant" but eggplant
+        // contains no actual egg.
+        let sensitivity = KnownSensitivity(ingredientName: "egg", kind: .allergy)
+        #expect(!sensitivity.matches(ingredient: "eggplant"))
+        #expect(sensitivity.matches(ingredient: "egg"))
+        #expect(sensitivity.matches(ingredient: "egg whites"))
+    }
+
     @Test("matching(_:in:) checks across a list of sensitivities")
     func matchingAcrossList() {
         let sensitivities = [

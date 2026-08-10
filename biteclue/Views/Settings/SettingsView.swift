@@ -9,6 +9,7 @@ import SwiftData
 struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = true
+    @AppStorage(AppLanguage.storageKey) private var preferredLanguageRawValue = AppLanguage.english.rawValue
 
     @State private var viewModel = SettingsViewModel()
     @State private var showingDeleteConfirmation = false
@@ -43,6 +44,21 @@ struct SettingsView: View {
                 }
             } footer: {
                 Text("Mark diets you're trying to follow, like dairy-free or low FODMAP, and BiteClue will let you know when a scanned or searched food appears to fit.")
+            }
+
+            Section {
+                NavigationLink {
+                    IngredientLanguageView()
+                } label: {
+                    HStack {
+                        Label("Ingredient Language", systemImage: "globe")
+                        Spacer()
+                        Text((AppLanguage(rawValue: preferredLanguageRawValue) ?? .english).displayName)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            } footer: {
+                Text("Choose the language BiteClue should prefer when showing ingredient lists from scanned or searched foods.")
             }
 
             Section {

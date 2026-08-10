@@ -55,15 +55,16 @@ final class KnownSensitivity {
 
 extension KnownSensitivity {
     /// Whether a normalized ingredient token from a product's ingredient
-    /// list should be treated as matching this sensitivity. Uses substring
-    /// containment in both directions since a user might enter a broad term
+    /// list should be treated as matching this sensitivity. Matches whole
+    /// words in both directions since a user might enter a broad term
     /// ("dairy") while a label uses a more specific one ("milk"), or the
     /// reverse — this is a simple heuristic, not a synonym dictionary, so it
     /// won't catch every real-world equivalent (e.g. "dairy" alone won't
-    /// match "whey" or "casein").
+    /// match "whey" or "casein"). Whole-word matching (rather than raw
+    /// substring) avoids false positives like "pea" matching "peanuts", or
+    /// "egg" matching "eggplant".
     func matches(ingredient: String) -> Bool {
-        guard !ingredientName.isEmpty, !ingredient.isEmpty else { return false }
-        return ingredient.contains(ingredientName) || ingredientName.contains(ingredient)
+        TextMatching.matchesEitherDirection(ingredient, ingredientName)
     }
 
     static func matching(_ ingredient: String, in sensitivities: [KnownSensitivity]) -> Bool {

@@ -51,4 +51,21 @@ struct DietTypeFitTests {
         let result = DietType.vegan.checkFit(against: [])
         #expect(result.fits)
     }
+
+    @Test("Eggplant is not flagged as containing egg")
+    func eggplantIsNotFlaggedAsEgg() {
+        let result = DietType.eggFree.checkFit(against: ["eggplant", "olive oil"])
+        #expect(result.fits)
+        #expect(result.matchedIngredients.isEmpty)
+    }
+
+    @Test("Peanuts are still correctly flagged for a nut-free diet")
+    func peanutsAreFlaggedForNutFree() {
+        // The generic "nut" keyword doesn't match "peanuts" as a whole word
+        // ("pea-nuts" has no word boundary before "nuts"), but the explicit
+        // "peanut" keyword does, via the allowed plural "s" suffix.
+        let result = DietType.nutFree.checkFit(against: ["peanuts", "water"])
+        #expect(!result.fits)
+        #expect(result.matchedIngredients == ["peanuts"])
+    }
 }

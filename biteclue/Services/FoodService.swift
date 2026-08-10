@@ -23,6 +23,15 @@ final class FoodService: FoodServicing {
         self.network = network
     }
 
+    /// Fields requested from Open Food Facts. Ingredient text is requested
+    /// for every supported language (not just the user's current pick) so
+    /// search results can be ranked by preferred-language availability
+    /// without a second round trip if the preference changes later.
+    private static var requestedFields: String {
+        let languageFields = AppLanguage.allCases.map { "ingredients_text_\($0.rawValue)" }.joined(separator: ",")
+        return "code,product_name,brands,ingredients_text,\(languageFields),serving_size,quantity,image_front_thumb_url,image_url"
+    }
+
     // MARK: - Search
 
     func searchFoods(query: String) async throws -> [FoodSearchResult] {
@@ -40,14 +49,28 @@ final class FoodService: FoodServicing {
             URLQueryItem(name: "action", value: "process"),
             URLQueryItem(name: "json", value: "1"),
             URLQueryItem(name: "page_size", value: "25"),
-            URLQueryItem(name: "fields", value: "code,product_name,brands,ingredients_text,ingredients_text_en,serving_size,quantity,image_front_thumb_url,image_url"),
+            URLQueryItem(name: "fields", value: Self.requestedFields),
         ]
 
         guard let url = components.url else { throw NetworkError.invalidURL }
 
         let response = try await network.fetchJSON(OFFSearchResponse.self, from: url)
         let products = response.products ?? []
-        return products.compactMap { Self.normalizeFood(from: $0, source: .openFoodFacts) }
+        let preferredLanguage = AppLanguage.current
+
+        // Products with an ingredient list in the user's preferred language
+        // are ranked above ones without, without disturbing Open Food
+        // Facts' own relevance ordering otherwise (a stable sort).
+        return products
+            .compactMap { product -> (result: FoodSearchResult, hasPreferredLanguage: Bool)? in
+                guard let result = Self.normalizeFood(from: product, source: .openFoodFacts, preferredLanguage: preferredLanguage) else {
+                    return nil
+                }
+                let hasPreferred = !(product.ingredientsText(for: preferredLanguage)?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+                return (result, hasPreferred)
+            }
+            .sorted { $0.hasPreferredLanguage && !$1.hasPreferredLanguage }
+            .map(\.result)
     }
 
     // MARK: - Barcode lookup
@@ -62,21 +85,21 @@ final class FoodService: FoodServicing {
         ) else { throw NetworkError.invalidURL }
 
         components.queryItems = [
-            URLQueryItem(name: "fields", value: "code,product_name,brands,ingredients_text,ingredients_text_en,serving_size,quantity,image_front_thumb_url,image_url"),
+            URLQueryItem(name: "fields", value: Self.requestedFields),
         ]
 
         guard let url = components.url else { throw NetworkError.invalidURL }
 
         let response = try await network.fetchJSON(OFFProductResponse.self, from: url)
         guard response.status == 1, let product = response.product else { return nil }
-        return Self.normalizeFood(from: product, source: .openFoodFacts)
+        return Self.normalizeFood(from: product, source: .openFoodFacts, preferredLanguage: AppLanguage.current)
     }
 
     // MARK: - Normalization
 
     /// Converts a raw API product into the app's source-agnostic representation.
     /// Returns nil when the product has no usable name — everything else is optional.
-    static func normalizeFood(from product: OFFProduct, source: FoodSource) -> FoodSearchResult? {
+    static func normalizeFood(from product: OFFProduct, source: FoodSource, preferredLanguage: AppLanguage = .current) -> FoodSearchResult? {
         guard let rawName = product.productName?.trimmingCharacters(in: .whitespacesAndNewlines),
               !rawName.isEmpty else { return nil }
 
@@ -92,10 +115,16 @@ final class FoodService: FoodServicing {
         let imageURL = imageURLString.flatMap(URL.init)
 
         // Contributors can submit the generic ingredients_text in any
-        // language; prefer the English-specific field when Open Food Facts
-        // has one so ingredient lists aren't shown in, say, Czech.
-        let englishText = product.ingredientsTextEn?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let ingredientsRawText = (englishText?.isEmpty == false ? englishText : nil) ?? product.ingredientsText
+        // language. Prefer the user's chosen language, then English, then
+        // fall back to whatever generic text is on file — a translation
+        // simply may not exist for this product.
+        let ingredientsRawText = [
+            product.ingredientsText(for: preferredLanguage),
+            product.ingredientsTextEn,
+            product.ingredientsText,
+        ]
+        .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .first { !$0.isEmpty }
 
         return FoodSearchResult(
             name: rawName,
@@ -117,9 +146,23 @@ final class FoodService: FoodServicing {
     /// instead of keeping it in a separate field. Everything from the first
     /// match onward is dropped rather than treated as ingredients.
     private static let boilerplateMarkers = [
+        // English
         "allergy advice", "allergen advice", "may contain", "for allergens",
         "storage instructions", "suitable for vegetarians", "suitable for vegans",
         "best before", "produced in a factory",
+        // Common EU-label equivalents — Open Food Facts ingredient text is
+        // often in a language other than English with no translation on
+        // file, so these boilerplate markers need their own entries rather
+        // than relying on the English ones matching.
+        "peut contenir", "traces éventuelles", "fabriqué dans un atelier", "conditionné dans un atelier",
+        "kann spuren von", "puede contener trazas de", "può contenere tracce di",
+    ]
+
+    /// Label prefixes some contributors leave attached to the ingredients
+    /// field itself (e.g. "Ingrédients : ...") instead of only the actual
+    /// list — stripped from the start of the text if present.
+    private static let leadingLabelMarkers = [
+        "ingredients", "ingrédients", "ingredientes", "zutaten", "ingredienti",
     ]
 
     /// Splits a free-text ingredient list into normalized, deduplicated tokens.
@@ -128,8 +171,16 @@ final class FoodService: FoodServicing {
     /// often messy, so this handles:
     /// - Missing/empty text → empty array.
     /// - HTML entities left un-decoded in the source (`&quot;`, `&amp;`, …).
+    /// - A leading label some contributors leave attached to the field
+    ///   itself, e.g. "Ingrédients : Milk, Sugar" — the label is stripped
+    ///   rather than treated as its own ingredient.
+    /// - Underscores Open Food Facts uses as bold-markup around allergens,
+    ///   e.g. "Fortified _Wheat_ Flour" — stripped rather than left in.
     /// - Trailing boilerplate appended to the field itself (see
     ///   `boilerplateMarkers`) rather than kept separate.
+    /// - Inline quantity annotations like "Chicken : 64 %" or "Panure 19 %"
+    ///   — the percentage is dropped rather than fused onto the ingredient
+    ///   name or left as a stray trailing fragment.
     /// - Sub-ingredients in parentheses *or* square brackets, e.g.
     ///   "Chocolate (Sugar, Cocoa Butter)" or "Emulsifier [E322]" — both the
     ///   top-level and nested ingredients are extracted, since brackets in
@@ -137,8 +188,9 @@ final class FoodService: FoodServicing {
     ///   purely decorative. Any bracket left unmatched after that (malformed
     ///   source data) is treated as a separator rather than left to fuse
     ///   unrelated ingredients into one token.
-    /// - Semicolon-separated lists, and periods used as a separator instead
-    ///   of a comma — but not periods inside a number like "30.5%".
+    /// - Semicolon- and newline-separated lists, and periods used as a
+    ///   separator instead of a comma — but not periods inside a number
+    ///   like "30.5%".
     /// - Case differences and surrounding punctuation are normalized away so
     ///   "Milk" and "milk." are treated as the same ingredient.
     /// - Pure numbers/percentages left over from bracket breakdowns
@@ -149,7 +201,10 @@ final class FoodService: FoodServicing {
         }
 
         var text = decodeHTMLEntities(rawText)
+        text = text.replacingOccurrences(of: "_", with: "")
+        text = stripLeadingLabel(text)
         text = truncateAtBoilerplate(text)
+        text = stripInlineQuantities(text)
 
         var extractedTokens: [String] = []
 
@@ -186,18 +241,49 @@ final class FoodService: FoodServicing {
         return result
     }
 
-    /// Splits on commas and semicolons always, and on periods that aren't
-    /// part of a number (so "30.5%" survives intact) — some ingredient
-    /// lists use ";" as their primary separator, and messy source text
-    /// sometimes uses "." where a comma belongs.
+    /// Splits on commas, semicolons, and newlines always, and on periods
+    /// that aren't part of a number (so "30.5%" survives intact) — some
+    /// ingredient lists use ";" as their primary separator, some have a
+    /// stray literal newline where a comma belongs (which would otherwise
+    /// render as one badge wrapping across multiple lines), and messy
+    /// source text sometimes uses "." where a comma belongs.
     private static func splitTopLevel(_ text: String) -> [String] {
         var value = text.replacingOccurrences(of: ";", with: ",")
+        value = value.replacingOccurrences(of: #"[\r\n]+"#, with: ",", options: .regularExpression)
         value = value.replacingOccurrences(
             of: #"(?<!\d)\.(?!\d)"#,
             with: ",",
             options: .regularExpression
         )
         return value.split(separator: ",").map(String.init)
+    }
+
+    /// Strips a leading field label some contributors leave attached to the
+    /// ingredients text itself, e.g. "Ingrédients : Milk, Sugar" → "Milk,
+    /// Sugar", along with a following colon/dash and whitespace.
+    private static func stripLeadingLabel(_ text: String) -> String {
+        var result = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lowerResult = result.lowercased()
+        for marker in leadingLabelMarkers where lowerResult.hasPrefix(marker) {
+            result = String(result.dropFirst(marker.count))
+            while let first = result.first, first == ":" || first == "-" || first.isWhitespace {
+                result = String(result.dropFirst())
+            }
+            break
+        }
+        return result
+    }
+
+    /// Removes inline quantity annotations like " : 64 %" or " 19 %" that
+    /// some EU-style labels attach directly to an ingredient name, so
+    /// "Chicken : 64 %" becomes "Chicken" instead of fusing the percentage
+    /// onto the name or leaving it as a stray trailing fragment.
+    private static func stripInlineQuantities(_ text: String) -> String {
+        text.replacingOccurrences(
+            of: #"\s*:?\s*\d+(?:[.,]\d+)?\s*%"#,
+            with: "",
+            options: .regularExpression
+        )
     }
 
     /// Decodes the handful of HTML entities that show up un-decoded in some
