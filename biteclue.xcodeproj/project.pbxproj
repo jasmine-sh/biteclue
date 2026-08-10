@@ -6,7 +6,26 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXContainerItemProxy section */
+		93D3D2C8462D49B9970D37B9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8AA4F3B430291C6C00B87A3A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8AA4F3BB30291C6C00B87A3A;
+			remoteInfo = biteclue;
+		};
+		9D889EF9B46D4264B7017F87 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8AA4F3B430291C6C00B87A3A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8AA4F3BB30291C6C00B87A3A;
+			remoteInfo = biteclue;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		13DE0825F07140D89F24E786 /* biteclueTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = biteclueTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		2C2760A871494E11A53BC588 /* biteclueUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = biteclueUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8AA4F3BC30291C6C00B87A3A /* biteclue.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = biteclue.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -16,10 +35,34 @@
 			path = biteclue;
 			sourceTree = "<group>";
 		};
+		A3B554893D734E719B33BB24 /* biteclueTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = biteclueTests;
+			sourceTree = "<group>";
+		};
+		E153FBDC4BE04296A38DDA2E /* biteclueUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = biteclueUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		1CE5BEE7A8C14CB786876A2E /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8AA4F3B930291C6C00B87A3A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E7DD3E5D365E4D7FBD690B2B /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -33,6 +76,8 @@
 			isa = PBXGroup;
 			children = (
 				8AA4F3BE30291C6C00B87A3A /* biteclue */,
+				A3B554893D734E719B33BB24 /* biteclueTests */,
+				E153FBDC4BE04296A38DDA2E /* biteclueUITests */,
 				8AA4F3BD30291C6C00B87A3A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -41,6 +86,8 @@
 			isa = PBXGroup;
 			children = (
 				8AA4F3BC30291C6C00B87A3A /* biteclue.app */,
+				13DE0825F07140D89F24E786 /* biteclueTests.xctest */,
+				2C2760A871494E11A53BC588 /* biteclueUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -48,6 +95,52 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		65312DB3BE4B419E8B3134ED /* biteclueTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1EFA5DFD3FD84FD9A924E8CB /* Build configuration list for PBXNativeTarget "biteclueTests" */;
+			buildPhases = (
+				DB62BBEC1FAC4019B42CA5B8 /* Sources */,
+				1CE5BEE7A8C14CB786876A2E /* Frameworks */,
+				94603D91642E4F4EA8260416 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				158B7C83517C4388BF749FE4 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A3B554893D734E719B33BB24 /* biteclueTests */,
+			);
+			name = biteclueTests;
+			packageProductDependencies = (
+			);
+			productName = biteclueTests;
+			productReference = 13DE0825F07140D89F24E786 /* biteclueTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		6CA534860B4B46D2A0CFCB71 /* biteclueUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C59A6BC5D2424F169764AEFC /* Build configuration list for PBXNativeTarget "biteclueUITests" */;
+			buildPhases = (
+				1FC9C1BAE8EF4636827DA4F4 /* Sources */,
+				E7DD3E5D365E4D7FBD690B2B /* Frameworks */,
+				457356B6BADD49FDBFBAC30F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				823E27BC11954E37BC5D3CAA /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				E153FBDC4BE04296A38DDA2E /* biteclueUITests */,
+			);
+			name = biteclueUITests;
+			packageProductDependencies = (
+			);
+			productName = biteclueUITests;
+			productReference = 2C2760A871494E11A53BC588 /* biteclueUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 		8AA4F3BB30291C6C00B87A3A /* biteclue */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 8AA4F3C730291C6F00B87A3A /* Build configuration list for PBXNativeTarget "biteclue" */;
@@ -80,6 +173,14 @@
 				LastSwiftUpdateCheck = 2630;
 				LastUpgradeCheck = 2630;
 				TargetAttributes = {
+					65312DB3BE4B419E8B3134ED = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = 8AA4F3BB30291C6C00B87A3A;
+					};
+					6CA534860B4B46D2A0CFCB71 = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = 8AA4F3BB30291C6C00B87A3A;
+					};
 					8AA4F3BB30291C6C00B87A3A = {
 						CreatedOnToolsVersion = 26.3;
 					};
@@ -100,12 +201,28 @@
 			projectRoot = "";
 			targets = (
 				8AA4F3BB30291C6C00B87A3A /* biteclue */,
+				65312DB3BE4B419E8B3134ED /* biteclueTests */,
+				6CA534860B4B46D2A0CFCB71 /* biteclueUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		457356B6BADD49FDBFBAC30F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8AA4F3BA30291C6C00B87A3A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		94603D91642E4F4EA8260416 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -115,7 +232,21 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		1FC9C1BAE8EF4636827DA4F4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		8AA4F3B830291C6C00B87A3A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DB62BBEC1FAC4019B42CA5B8 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -124,7 +255,60 @@
 		};
 /* End PBXSourcesBuildPhase section */
 
+/* Begin PBXTargetDependency section */
+		158B7C83517C4388BF749FE4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8AA4F3BB30291C6C00B87A3A /* biteclue */;
+			targetProxy = 9D889EF9B46D4264B7017F87 /* PBXContainerItemProxy */;
+		};
+		823E27BC11954E37BC5D3CAA /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8AA4F3BB30291C6C00B87A3A /* biteclue */;
+			targetProxy = 93D3D2C8462D49B9970D37B9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
 /* Begin XCBuildConfiguration section */
+		34031311F2244046B62B0F1E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.biteclueTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/biteclue.app/biteclue";
+			};
+			name = Debug;
+		};
+		6E577BD49745419094E4CE9B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.biteclueUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = biteclue;
+			};
+			name = Release;
+		};
 		8AA4F3C530291C6F00B87A3A /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -253,6 +437,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "BiteClue uses your camera to scan barcodes on packaged foods so it can look up ingredients for you.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -284,6 +469,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSCameraUsageDescription = "BiteClue uses your camera to scan barcodes on packaged foods so it can look up ingredients for you.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -306,9 +492,58 @@
 			};
 			name = Release;
 		};
+		9CE12D715A744AA28087AD6C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.biteclueTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/biteclue.app/biteclue";
+			};
+			name = Release;
+		};
+		D723F2BF6CED4CDEBF2CBA37 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.biteclueUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = biteclue;
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		1EFA5DFD3FD84FD9A924E8CB /* Build configuration list for PBXNativeTarget "biteclueTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				34031311F2244046B62B0F1E /* Debug */,
+				9CE12D715A744AA28087AD6C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		8AA4F3B730291C6C00B87A3A /* Build configuration list for PBXProject "biteclue" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -323,6 +558,15 @@
 			buildConfigurations = (
 				8AA4F3C830291C6F00B87A3A /* Debug */,
 				8AA4F3C930291C6F00B87A3A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C59A6BC5D2424F169764AEFC /* Build configuration list for PBXNativeTarget "biteclueUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D723F2BF6CED4CDEBF2CBA37 /* Debug */,
+				6E577BD49745419094E4CE9B /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

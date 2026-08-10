@@ -1,0 +1,186 @@
+//
+//  ProductDetailView.swift
+//  biteclue
+//
+//  Shown after a search result or barcode scan. This is the "scan-to-
+//  analysis" moment: product info first, then a check against the user's
+//  own logged history — never a diagnosis, always framed as a possible
+//  association.
+//
+
+import SwiftUI
+import SwiftData
+
+struct ProductDetailView: View {
+    let result: FoodSearchResult
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var viewModel: ProductDetailViewModel
+    @State private var showingLogSheet = false
+    @State private var showingLoggedConfirmation = false
+
+    init(result: FoodSearchResult) {
+        self.result = result
+        _viewModel = State(initialValue: ProductDetailViewModel(result: result))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+                header
+
+                if result.hasIngredients {
+                    ingredientsSection
+                } else {
+                    Text("No ingredients listed for this product.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .cardStyle()
+                }
+
+                historySection
+            }
+            .padding(Theme.Spacing.md)
+            .padding(.bottom, 60)
+        }
+        .navigationTitle(result.name)
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            viewModel.analyzeHistory(persistence: PersistenceService(modelContext: modelContext))
+        }
+        .safeAreaInset(edge: .bottom) {
+            logButton
+        }
+        .sheet(isPresented: $showingLogSheet) {
+            LogFoodDetailsSheet(foodName: result.name, defaultServing: result.servingSize) { date, serving, notes in
+                let persistence = PersistenceService(modelContext: modelContext)
+                if viewModel.logFood(dateEaten: date, servingAmount: serving, notes: notes, persistence: persistence) {
+                    showingLoggedConfirmation = true
+                }
+            }
+        }
+        .alert("Logged", isPresented: $showingLoggedConfirmation) {
+            Button("Done") { dismiss() }
+            Button("Keep Browsing", role: .cancel) {}
+        } message: {
+            Text("\(result.name) was added to your timeline.")
+        }
+        .navigationDestination(for: IngredientAssociation.self) { association in
+            IngredientDetailView(association: association)
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(result.name)
+                .font(.title2.bold())
+            if let brand = result.brand {
+                Text(brand)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+            HStack(spacing: 12) {
+                if let serving = result.servingSize {
+                    Label(serving, systemImage: "scalemass")
+                }
+                if let barcode = result.barcode {
+                    Label(barcode, systemImage: "barcode")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var ingredientsSection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+            Text("Ingredients")
+                .font(.title3.bold())
+            FlowLayout(spacing: 6) {
+                ForEach(result.normalizedIngredients, id: \.self) { ingredient in
+                    IngredientBadge(name: ingredient, tier: viewModel.tier(for: ingredient))
+                }
+            }
+        }
+        .cardStyle()
+    }
+
+    @ViewBuilder
+    private var historySection: some View {
+        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
+            Text("Your Food History")
+                .font(.title3.bold())
+
+            switch viewModel.historyStatus {
+            case .notEnoughHistory:
+                Text("Keep logging foods and symptoms — future scans will be checked against your history.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+            case .noKnownAssociations:
+                Label("No known associations", systemImage: "checkmark.circle.fill")
+                    .font(.headline)
+                    .foregroundStyle(.green)
+                Text("None of this product's ingredients have shown a pattern with your logged symptoms so far.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+
+            case .possibleAssociations(let count):
+                Label(count == 1 ? "Possible association" : "Possible associations", systemImage: "exclamationmark.triangle.fill")
+                    .font(.headline)
+                    .foregroundStyle(.orange)
+                Text("This product contains \(count) ingredient\(count == 1 ? "" : "s") that \(count == 1 ? "has" : "have") previously appeared in foods associated with your symptoms.")
+                    .font(.subheadline)
+
+                VStack(spacing: Theme.Spacing.sm) {
+                    ForEach(viewModel.flaggedIngredients) { association in
+                        NavigationLink(value: association) {
+                            IngredientAssociationRow(association: association)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.top, 4)
+            }
+
+            Text("These reflect possible associations based on your own logged history — not a medical diagnosis, allergy, or intolerance.")
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .padding(.top, 2)
+        }
+        .cardStyle()
+    }
+
+    private var logButton: some View {
+        Button {
+            showingLogSheet = true
+        } label: {
+            Text("Log This Food")
+                .font(.headline)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .padding(.horizontal)
+        .padding(.vertical, Theme.Spacing.sm)
+        .background(.bar)
+    }
+}
+
+#Preview {
+    NavigationStack {
+        ProductDetailView(result: FoodSearchResult(
+            name: "Greek Yogurt",
+            brand: "Chobani",
+            barcode: "1234567890",
+            ingredientsRawText: "Milk, Cultures",
+            normalizedIngredients: ["milk", "cultures"],
+            servingSize: "1 cup",
+            servingUnit: nil,
+            source: .openFoodFacts
+        ))
+    }
+    .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self], inMemory: true)
+}

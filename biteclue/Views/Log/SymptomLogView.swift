@@ -1,0 +1,125 @@
+//
+//  SymptomLogView.swift
+//  biteclue
+//
+//  Fast multi-select symptom logging: select symptoms, pick severity, set
+//  when it started, optionally add notes, save. Designed to take only a
+//  few seconds for a returning user.
+//
+
+import SwiftUI
+import SwiftData
+
+struct SymptomLogView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Symptom.name) private var allSymptoms: [Symptom]
+
+    @State private var viewModel = SymptomLogViewModel()
+    @State private var showingAddCustom = false
+    @State private var customSymptomName = ""
+
+    var body: some View {
+        Form {
+            Section {
+                FlowLayout(spacing: 8) {
+                    ForEach(allSymptoms) { symptom in
+                        SymptomChip(
+                            symptom: symptom,
+                            isSelected: viewModel.isSelected(symptom)
+                        ) {
+                            viewModel.toggle(symptom)
+                        }
+                    }
+                    Button {
+                        showingAddCustom = true
+                    } label: {
+                        Label("Custom", systemImage: "plus")
+                            .font(.subheadline)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(Capsule().strokeBorder(.tertiary))
+                    }
+                }
+                .padding(.vertical, 4)
+            } header: {
+                Text("What are you feeling?")
+            } footer: {
+                Text("Select all that apply.")
+            }
+
+            Section("How severe?") {
+                Picker("Severity", selection: $viewModel.severity) {
+                    ForEach(SymptomSeverity.allCases) { severity in
+                        Text(severity.label).tag(severity)
+                    }
+                }
+                .pickerStyle(.segmented)
+            }
+
+            Section("When did it start?") {
+                DatePicker("Time started", selection: $viewModel.dateStarted, in: ...Date())
+            }
+
+            Section("Notes (optional)") {
+                TextField("Anything else worth remembering", text: $viewModel.notes, axis: .vertical)
+                    .lineLimit(2...4)
+            }
+
+            if let errorMessage = viewModel.errorMessage {
+                Section {
+                    Text(errorMessage).foregroundStyle(.red)
+                }
+            }
+        }
+        .navigationTitle("Log Symptoms")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Save") {
+                    let persistence = PersistenceService(modelContext: modelContext)
+                    if viewModel.save(persistence: persistence) {
+                        dismiss()
+                    }
+                }
+                .fontWeight(.semibold)
+                .disabled(!viewModel.canSave)
+            }
+        }
+        .alert("Add Custom Symptom", isPresented: $showingAddCustom) {
+            TextField("Symptom name", text: $customSymptomName)
+            Button("Cancel", role: .cancel) { customSymptomName = "" }
+            Button("Add") {
+                let persistence = PersistenceService(modelContext: modelContext)
+                viewModel.addCustomSymptom(name: customSymptomName, persistence: persistence)
+                customSymptomName = ""
+            }
+        }
+    }
+}
+
+private struct SymptomChip: View {
+    let symptom: Symptom
+    let isSelected: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label(symptom.name, systemImage: symptom.iconName)
+                .font(.subheadline)
+                .fontWeight(isSelected ? .semibold : .regular)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .foregroundStyle(isSelected ? Color.white : Color.primary)
+                .background(
+                    Capsule().fill(isSelected ? Color.accentColor : Color(uiColor: .tertiarySystemFill))
+                )
+        }
+        .accessibilityAddTraits(isSelected ? [.isSelected] : [])
+    }
+}
+
+#Preview {
+    NavigationStack { SymptomLogView() }
+        .modelContainer(for: [Food.self, FoodLog.self, Symptom.self, SymptomLog.self], inMemory: true)
+}
