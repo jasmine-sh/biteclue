@@ -198,6 +198,40 @@ struct IngredientAnalysisServiceTests {
         #expect(nauseaCount == 1)
     }
 
+    // MARK: - Ingredient variants
+
+    @Test("A specific variant like 'skim milk' pools its exposures with the broader ingredient 'milk'")
+    func specificVariantPoolsWithBroaderIngredient() throws {
+        let service = IngredientAnalysisService()
+        let bloating = makeSymptom("Bloating")
+        var foodLogs: [FoodLog] = []
+        var symptomLogs: [SymptomLog] = []
+
+        let milk = makeFood(name: "Whole Milk", ingredients: ["milk"])
+        for i in 0..<3 {
+            let log = makeFoodLog(food: milk, daysAgo: 50 + i)
+            foodLogs.append(log)
+            symptomLogs.append(makeSymptomLog([bloating], after: log, delayHours: 2))
+        }
+
+        let skimMilk = makeFood(name: "Skim Milk", ingredients: ["skim milk"])
+        for i in 0..<3 {
+            let log = makeFoodLog(food: skimMilk, daysAgo: 70 + i)
+            foodLogs.append(log)
+            symptomLogs.append(makeSymptomLog([bloating], after: log, delayHours: 2))
+        }
+
+        let result = service.analyze(foodLogs: foodLogs, symptomLogs: symptomLogs)
+
+        let milkAssociation = try #require(result.first { $0.ingredient == "milk" })
+        #expect(milkAssociation.totalExposures == 6)
+        #expect(milkAssociation.symptomAssociatedExposures == 6)
+
+        let skimMilkAssociation = try #require(result.first { $0.ingredient == "skim milk" })
+        #expect(skimMilkAssociation.totalExposures == 6)
+        #expect(skimMilkAssociation.symptomAssociatedExposures == 6)
+    }
+
     // MARK: - analyzeSymptom
 
     @Test("analyzeSymptom ranks the ingredient most associated with a chosen symptom first")

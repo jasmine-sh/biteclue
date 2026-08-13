@@ -130,8 +130,17 @@ struct IngredientAnalysisService {
     /// scoring logic for one ingredient can be tested and reasoned about in
     /// isolation.
     private func analyzeIngredient(_ ingredient: String, exposures: [FoodExposure]) -> IngredientAssociation {
-        let with = exposures.filter { $0.ingredients.contains(ingredient) }
-        let without = exposures.filter { !$0.ingredients.contains(ingredient) }
+        // A whole-word match rather than exact equality, so a specific
+        // variant like "skim milk" or "powdered milk" counts as an exposure
+        // to "milk" (and vice versa) instead of being tracked as an
+        // unrelated ingredient with its own, individually-insufficient
+        // sample size.
+        let with = exposures.filter { exposure in
+            exposure.ingredients.contains { TextMatching.matchesEitherDirection($0, ingredient) }
+        }
+        let without = exposures.filter { exposure in
+            !exposure.ingredients.contains { TextMatching.matchesEitherDirection($0, ingredient) }
+        }
 
         let totalExposures = with.count
         let symptomExposures = with.filter(\.hadSymptoms).count

@@ -23,13 +23,15 @@ final class FoodService: FoodServicing {
         self.network = network
     }
 
-    /// Fields requested from Open Food Facts. Ingredient text is requested
-    /// for every supported language (not just the user's current pick) so
-    /// search results can be ranked by preferred-language availability
-    /// without a second round trip if the preference changes later.
+    /// Fields requested from Open Food Facts. Ingredient text and product
+    /// name are both requested for every supported language (not just the
+    /// user's current pick) so search results can be ranked and displayed by
+    /// preferred-language availability without a second round trip if the
+    /// preference changes later.
     private static var requestedFields: String {
-        let languageFields = AppLanguage.allCases.map { "ingredients_text_\($0.rawValue)" }.joined(separator: ",")
-        return "code,product_name,brands,ingredients_text,\(languageFields),serving_size,quantity,image_front_thumb_url,image_url"
+        let ingredientFields = AppLanguage.allCases.map { "ingredients_text_\($0.rawValue)" }.joined(separator: ",")
+        let nameFields = AppLanguage.allCases.map { "product_name_\($0.rawValue)" }.joined(separator: ",")
+        return "code,product_name,\(nameFields),brands,ingredients_text,\(ingredientFields),serving_size,quantity,image_front_thumb_url,image_url"
     }
 
     // MARK: - Search
@@ -58,15 +60,15 @@ final class FoodService: FoodServicing {
         let products = response.products ?? []
         let preferredLanguage = AppLanguage.current
 
-        // Products with an ingredient list in the user's preferred language
-        // are ranked above ones without, without disturbing Open Food
-        // Facts' own relevance ordering otherwise (a stable sort).
+        // Products with a name in the user's preferred language are ranked
+        // above ones without, without disturbing Open Food Facts' own
+        // relevance ordering otherwise (a stable sort).
         return products
             .compactMap { product -> (result: FoodSearchResult, hasPreferredLanguage: Bool)? in
                 guard let result = Self.normalizeFood(from: product, source: .openFoodFacts, preferredLanguage: preferredLanguage) else {
                     return nil
                 }
-                let hasPreferred = !(product.ingredientsText(for: preferredLanguage)?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+                let hasPreferred = !(product.productName(for: preferredLanguage)?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
                 return (result, hasPreferred)
             }
             .sorted { $0.hasPreferredLanguage && !$1.hasPreferredLanguage }
@@ -100,8 +102,17 @@ final class FoodService: FoodServicing {
     /// Converts a raw API product into the app's source-agnostic representation.
     /// Returns nil when the product has no usable name — everything else is optional.
     static func normalizeFood(from product: OFFProduct, source: FoodSource, preferredLanguage: AppLanguage = .current) -> FoodSearchResult? {
-        guard let rawName = product.productName?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !rawName.isEmpty else { return nil }
+        // Contributors can submit the generic product_name in any language.
+        // Prefer the user's chosen language, then English, then fall back to
+        // whatever generic name is on file — a translation simply may not
+        // exist for this product.
+        guard let rawName = [
+            product.productName(for: preferredLanguage),
+            product.productNameEn,
+            product.productName,
+        ]
+        .compactMap({ $0?.trimmingCharacters(in: .whitespacesAndNewlines) })
+        .first(where: { !$0.isEmpty }) else { return nil }
 
         let brand = product.brands?
             .split(separator: ",")

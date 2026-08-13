@@ -13,6 +13,11 @@ import SwiftData
 
 struct ProductDetailView: View {
     let result: FoodSearchResult
+    /// True when this is showing a food the user already logged (reached by
+    /// tapping a card on Home/History) rather than a fresh search/scan
+    /// result — hides "Log This Food" so re-viewing an entry can't create a
+    /// duplicate log.
+    var hideLogButton = false
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
@@ -20,8 +25,9 @@ struct ProductDetailView: View {
     @State private var showingLogSheet = false
     @State private var showingLoggedConfirmation = false
 
-    init(result: FoodSearchResult) {
+    init(result: FoodSearchResult, hideLogButton: Bool = false) {
         self.result = result
+        self.hideLogButton = hideLogButton
         _viewModel = State(initialValue: ProductDetailViewModel(result: result))
     }
 
@@ -54,7 +60,9 @@ struct ProductDetailView: View {
             viewModel.analyzeHistory(persistence: PersistenceService(modelContext: modelContext))
         }
         .safeAreaInset(edge: .bottom) {
-            logButton
+            if !hideLogButton {
+                logButton
+            }
         }
         .sheet(isPresented: $showingLogSheet) {
             LogFoodDetailsSheet(foodName: result.name, defaultServing: result.servingSize) { date, serving, notes in

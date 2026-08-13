@@ -20,7 +20,19 @@ struct OFFProductResponse: Decodable {
 
 struct OFFProduct: Decodable {
     let code: String?
+    /// Generic product name in whatever language the contributor submitted
+    /// it — used only as a last-resort fallback when neither the user's
+    /// preferred language nor English has a translation on file.
     let productName: String?
+    let productNameEn: String?
+    let productNameEs: String?
+    let productNameFr: String?
+    let productNameDe: String?
+    let productNameIt: String?
+    let productNamePt: String?
+    let productNameNl: String?
+    let productNamePl: String?
+    let productNameCs: String?
     let brands: String?
     /// Generic ingredient text in whatever language the contributor
     /// submitted it — used only as a last-resort fallback when neither the
@@ -43,6 +55,15 @@ struct OFFProduct: Decodable {
     init(
         code: String? = nil,
         productName: String? = nil,
+        productNameEn: String? = nil,
+        productNameEs: String? = nil,
+        productNameFr: String? = nil,
+        productNameDe: String? = nil,
+        productNameIt: String? = nil,
+        productNamePt: String? = nil,
+        productNameNl: String? = nil,
+        productNamePl: String? = nil,
+        productNameCs: String? = nil,
         brands: String? = nil,
         ingredientsText: String? = nil,
         ingredientsTextEn: String? = nil,
@@ -61,6 +82,15 @@ struct OFFProduct: Decodable {
     ) {
         self.code = code
         self.productName = productName
+        self.productNameEn = productNameEn
+        self.productNameEs = productNameEs
+        self.productNameFr = productNameFr
+        self.productNameDe = productNameDe
+        self.productNameIt = productNameIt
+        self.productNamePt = productNamePt
+        self.productNameNl = productNameNl
+        self.productNamePl = productNamePl
+        self.productNameCs = productNameCs
         self.brands = brands
         self.ingredientsText = ingredientsText
         self.ingredientsTextEn = ingredientsTextEn
@@ -76,6 +106,22 @@ struct OFFProduct: Decodable {
         self.quantity = quantity
         self.imageFrontThumbUrl = imageFrontThumbUrl
         self.imageUrl = imageUrl
+    }
+
+    /// The product name for a specific language, if Open Food Facts has a
+    /// translation on file for this product.
+    func productName(for language: AppLanguage) -> String? {
+        switch language {
+        case .english: return productNameEn
+        case .spanish: return productNameEs
+        case .french: return productNameFr
+        case .german: return productNameDe
+        case .italian: return productNameIt
+        case .portuguese: return productNamePt
+        case .dutch: return productNameNl
+        case .polish: return productNamePl
+        case .czech: return productNameCs
+        }
     }
 
     /// The ingredient text for a specific language, if Open Food Facts has

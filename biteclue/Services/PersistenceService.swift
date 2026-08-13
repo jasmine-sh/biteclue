@@ -93,6 +93,11 @@ final class PersistenceService {
         (try? modelContext.fetch(FetchDescriptor<FoodLog>(sortBy: [SortDescriptor(\.dateEaten, order: .reverse)]))) ?? []
     }
 
+    func deleteFoodLog(_ log: FoodLog) throws {
+        modelContext.delete(log)
+        try modelContext.save()
+    }
+
     // MARK: - Symptoms
 
     func fetchAllSymptoms() -> [Symptom] {
@@ -127,6 +132,11 @@ final class PersistenceService {
 
     func fetchAllSymptomLogs() -> [SymptomLog] {
         (try? modelContext.fetch(FetchDescriptor<SymptomLog>(sortBy: [SortDescriptor(\.dateStarted, order: .reverse)]))) ?? []
+    }
+
+    func deleteSymptomLog(_ log: SymptomLog) throws {
+        modelContext.delete(log)
+        try modelContext.save()
     }
 
     // MARK: - Known sensitivities

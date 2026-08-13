@@ -37,7 +37,7 @@ enum DietType: String, CaseIterable, Identifiable, Codable {
         case .glutenFree: return "circle.slash"
         case .vegan: return "leaf.fill"
         case .vegetarian: return "carrot.fill"
-        case .lowFODMAP: return "stomach"
+        case .lowFODMAP: return "scale.3d"
         case .nutFree: return "allergens"
         case .soyFree: return "leaf.circle"
         case .eggFree: return "oval.portrait"

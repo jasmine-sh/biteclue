@@ -27,6 +27,7 @@ struct HistoryFilter {
 }
 
 struct HistoryView: View {
+    @Environment(\.modelContext) private var modelContext
     @Query(sort: \FoodLog.dateEaten, order: .reverse) private var allFoodLogs: [FoodLog]
     @Query(sort: \SymptomLog.dateStarted, order: .reverse) private var allSymptomLogs: [SymptomLog]
     @Query private var knownSensitivities: [KnownSensitivity]
@@ -34,6 +35,7 @@ struct HistoryView: View {
     @State private var filter = HistoryFilter()
     @State private var showingFilters = false
     @State private var associationLookup: [String: AssociationTier] = [:]
+    @State private var selectedFoodResult: FoodSearchResult?
     private let analysisService = IngredientAnalysisService()
 
     private var filteredEntries: [TimelineEntry] {
@@ -86,9 +88,23 @@ struct HistoryView: View {
                     ForEach(groupedByDay, id: \.day) { group in
                         Section(AppDateFormat.relativeDay(for: group.day)) {
                             ForEach(group.entries) { entry in
-                                TimelineEntryRow(entry: entry, associationLookup: associationLookup, knownSensitivities: knownSensitivities)
+                                TimelineEntryRow(
+                                    entry: entry,
+                                    associationLookup: associationLookup,
+                                    knownSensitivities: knownSensitivities,
+                                    onSelectFood: { food in
+                                        selectedFoodResult = FoodSearchResult(food: food)
+                                    }
+                                )
                                     .listRowSeparator(.hidden)
                                     .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                        Button(role: .destructive) {
+                                            delete(entry)
+                                        } label: {
+                                            Label("Delete", systemImage: "trash")
+                                        }
+                                    }
                             }
                         }
                     }
@@ -110,9 +126,20 @@ struct HistoryView: View {
         .sheet(isPresented: $showingFilters) {
             HistoryFilterSheet(filter: $filter)
         }
+        .navigationDestination(item: $selectedFoodResult) { result in
+            ProductDetailView(result: result, hideLogButton: true)
+        }
         .onAppear(perform: refreshAssociations)
         .onChange(of: allFoodLogs.count) { _, _ in refreshAssociations() }
         .onChange(of: allSymptomLogs.count) { _, _ in refreshAssociations() }
+    }
+
+    private func delete(_ entry: TimelineEntry) {
+        let persistence = PersistenceService(modelContext: modelContext)
+        switch entry {
+        case .food(let log): try? persistence.deleteFoodLog(log)
+        case .symptom(let log): try? persistence.deleteSymptomLog(log)
+        }
     }
 
     private func refreshAssociations() {

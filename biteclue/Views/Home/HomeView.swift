@@ -22,6 +22,7 @@ struct HomeView: View {
 
     @State private var viewModel = HomeViewModel()
     @State private var activeSheet: HomeSheet?
+    @State private var selectedFoodResult: FoodSearchResult?
 
     private var calendar: Calendar { .current }
 
@@ -34,40 +35,79 @@ struct HomeView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
+        List {
+            Group {
                 header
-
                 quickActions
-
                 summaryStats
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: 0, leading: Theme.Spacing.md, bottom: Theme.Spacing.sm, trailing: Theme.Spacing.md))
 
-                sectionView(
-                    title: "Today's Foods",
-                    isEmpty: todaysFoodLogs.isEmpty,
-                    emptyMessage: "Start by logging something you ate."
-                ) {
+            Section {
+                if todaysFoodLogs.isEmpty {
+                    emptyRow("Start by logging something you ate.")
+                } else {
                     ForEach(todaysFoodLogs) { log in
-                        FoodCard(foodLog: log, associationLookup: viewModel.associationLookup, knownSensitivities: knownSensitivities)
+                        foodCardRow(for: log)
+                            .listRowInsets(EdgeInsets(top: Theme.Spacing.xs, leading: Theme.Spacing.md, bottom: Theme.Spacing.xs, trailing: Theme.Spacing.md))
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    delete(foodLog: log)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                     }
                 }
+            } header: {
+                sectionHeader("Today's Foods")
+            }
 
-                sectionView(
-                    title: "Today's Symptoms",
-                    isEmpty: todaysSymptomLogs.isEmpty,
-                    emptyMessage: "No symptoms logged yet."
-                ) {
+            Section {
+                if todaysSymptomLogs.isEmpty {
+                    emptyRow("No symptoms logged yet.")
+                } else {
                     ForEach(todaysSymptomLogs) { log in
                         SymptomCard(symptomLog: log)
+                            .listRowInsets(EdgeInsets(top: Theme.Spacing.xs, leading: Theme.Spacing.md, bottom: Theme.Spacing.xs, trailing: Theme.Spacing.md))
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    delete(symptomLog: log)
+                                } label: {
+                                    Label("Delete", systemImage: "trash")
+                                }
+                            }
                     }
                 }
-
-                possibleTriggersSection
+            } header: {
+                sectionHeader("Today's Symptoms")
             }
-            .padding(Theme.Spacing.md)
+
+            Section {
+                possibleTriggersContent
+            } header: {
+                sectionHeader("Possible Triggers")
+            }
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: Theme.Spacing.xs, leading: Theme.Spacing.md, bottom: Theme.Spacing.xs, trailing: Theme.Spacing.md))
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .background(Color(uiColor: .systemGroupedBackground))
         .navigationTitle("BiteClue")
+        .navigationDestination(for: IngredientAssociation.self) { association in
+            IngredientDetailView(association: association)
+        }
+        .navigationDestination(item: $selectedFoodResult) { result in
+            ProductDetailView(result: result, hideLogButton: true)
+        }
         .onAppear(perform: refreshTriggers)
         .onChange(of: allFoodLogs.count) { _, _ in refreshTriggers() }
         .onChange(of: allSymptomLogs.count) { _, _ in refreshTriggers() }
@@ -85,6 +125,14 @@ struct HomeView: View {
 
     private func refreshTriggers() {
         viewModel.refreshTriggers(foodLogs: allFoodLogs, symptomLogs: allSymptomLogs)
+    }
+
+    private func delete(foodLog: FoodLog) {
+        try? PersistenceService(modelContext: modelContext).deleteFoodLog(foodLog)
+    }
+
+    private func delete(symptomLog: SymptomLog) {
+        try? PersistenceService(modelContext: modelContext).deleteSymptomLog(symptomLog)
     }
 
     private var header: some View {
@@ -120,58 +168,59 @@ struct HomeView: View {
     }
 
     @ViewBuilder
-    private func sectionView<Content: View>(
-        title: String,
-        isEmpty: Bool,
-        emptyMessage: String,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text(title)
-                .font(.title3.bold())
-            if isEmpty {
-                Text(emptyMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, Theme.Spacing.sm)
-            } else {
-                VStack(spacing: Theme.Spacing.sm) {
-                    content()
-                }
+    private func foodCardRow(for log: FoodLog) -> some View {
+        if let food = log.food {
+            Button {
+                selectedFoodResult = FoodSearchResult(food: food)
+            } label: {
+                FoodCard(foodLog: log, associationLookup: viewModel.associationLookup, knownSensitivities: knownSensitivities)
             }
+            .buttonStyle(.plain)
+        } else {
+            FoodCard(foodLog: log, associationLookup: viewModel.associationLookup, knownSensitivities: knownSensitivities)
         }
     }
 
-    @ViewBuilder
-    private var possibleTriggersSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-            Text("Possible Triggers")
-                .font(.title3.bold())
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.title3.bold())
+            .foregroundStyle(.primary)
+            .textCase(nil)
+    }
 
-            if viewModel.topTriggers.isEmpty {
-                Text("Keep logging foods and symptoms. We'll look for patterns as your history grows.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.vertical, Theme.Spacing.sm)
-            } else {
-                VStack(spacing: Theme.Spacing.sm) {
-                    ForEach(viewModel.topTriggers) { association in
-                        NavigationLink(value: association) {
-                            IngredientAssociationRow(association: association)
-                        }
-                        .buttonStyle(.plain)
+    private func emptyRow(_ message: String) -> some View {
+        Text(message)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Theme.Spacing.sm)
+            .listRowInsets(EdgeInsets(top: 0, leading: Theme.Spacing.md, bottom: Theme.Spacing.sm, trailing: Theme.Spacing.md))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+    }
+
+    @ViewBuilder
+    private var possibleTriggersContent: some View {
+        if viewModel.topTriggers.isEmpty {
+            Text("Keep logging foods and symptoms. We'll look for patterns as your history grows.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, Theme.Spacing.sm)
+        } else {
+            VStack(spacing: Theme.Spacing.sm) {
+                ForEach(viewModel.topTriggers) { association in
+                    NavigationLink(value: association) {
+                        IngredientAssociationRow(association: association)
                     }
+                    .buttonStyle(.plain)
                 }
                 NavigationLink("See all insights") {
                     InsightsView()
                 }
                 .font(.subheadline)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-        }
-        .navigationDestination(for: IngredientAssociation.self) { association in
-            IngredientDetailView(association: association)
         }
     }
 }
